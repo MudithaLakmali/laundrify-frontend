@@ -1,65 +1,159 @@
 import Image from "next/image";
+import Navbar from "./components/navbar";
+import { Smartphone, Shirt, Truck, Star } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+    <>
+      <Navbar />
+      <main className="min-h-screen flex items-center justify-center bg-[#B1CBC9] text-[#102D1F]">
+        {/* Content Wrapper */}
+        <div className="max-w-6xl w-full grid grid-cols-1 md:grid-cols-2 items-center gap-12">
+          {/* LEFT SIDE - Text */}
+          <div className="">
+            <h1 className="text-5xl font-bold mb-3 font-[Changa_One]">
+              Where Laundry Meets Convenience.
+            </h1>
+
+            {/* Underline */}
+            <div className="w-44 h-1 bg-[#102D1F] mb-5 rounded"></div>
+
+            <p className="text-lg mb-8 mt-15">
+              Laundrify connects customers, laundries, and drivers in one place.
+              Customers get easy laundry services, laundries handle orders
+              smoothly, and drivers deliver clothes quickly and reliably.
+            </p>
+
+            {/* Buttons */}
+            <div className="flex gap-4">
+              <button className="px-6 py-3 bg-[#102D1F] text-white rounded-lg font-medium hover:opacity-90 transition">
+                Get Started
+              </button>
+
+              <button className="px-6 py-3 border-2 border-[#143F62] text-[#102D1F] rounded-lg font-medium hover:bg-[#102D1F] hover:text-white transition">
+                Login
+              </button>
+            </div>
+          </div>
+
+          {/* RIGHT SIDE - Image */}
+          <div className="flex justify-center md:justify-end">
             <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              src="/images/hero3.png"
+              alt="Laundrify Hero"
+              width={500}
+              height={350}
+              priority
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
         </div>
       </main>
-    </div>
+
+      {/* HOW IT WORKS SECTION */}
+      <section className="bg-[#B1CBC9] py-20 px-6">
+        <div className="max-w-6xl mx-auto">
+          {/* Section Header - White Card */}
+          <div className="bg-white rounded-2xl p-8 mb-12 text-center">
+            <h2 className="text-4xl font-bold text-[#102D1F] mb-3 font-[Changa_One]">
+              How It Works
+            </h2>
+            <div className="w-32 h-1 bg-[#102D1F] mx-auto rounded"></div>
+          </div>
+
+          {/* Steps Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Step 1 - Place Order */}
+            <div className="bg-white rounded-2xl p-8 text-center hover:shadow-lg transition">
+              <div className="w-20 h-20 bg-[#B1CBC9] rounded-full flex items-center justify-center mx-auto mb-6">
+                <span className="text-3xl font-bold text-[#102D1F]">1</span>
+              </div>
+              <h3 className="text-xl font-bold text-[#102D1F] mb-3">
+                Place Order
+              </h3>
+              <p className="text-[#102D1F] opacity-80">
+                Select services and schedule pickup at your convenience.
+              </p>
+            </div>
+
+            {/* Step 2 - Laundry Processing */}
+            <div className="bg-white rounded-2xl p-8 text-center hover:shadow-lg transition">
+              <div className="w-20 h-20 bg-[#B1CBC9] rounded-full flex items-center justify-center mx-auto mb-6">
+                <span className="text-3xl font-bold text-[#102D1F]">2</span>
+              </div>
+              <h3 className="text-xl font-bold text-[#102D1F] mb-3">
+                Laundry Processing
+              </h3>
+              <p className="text-[#102D1F] opacity-80">
+                Our partner laundries handle your items efficiently and
+                professionally.
+              </p>
+            </div>
+
+            {/* Step 3 - Delivery */}
+            <div className="bg-white rounded-2xl p-8 text-center hover:shadow-lg transition">
+              <div className="w-20 h-20 bg-[#B1CBC9] rounded-full flex items-center justify-center mx-auto mb-6">
+                <span className="text-3xl font-bold text-[#102D1F]">3</span>
+              </div>
+              <h3 className="text-xl font-bold text-[#102D1F] mb-3">
+                Delivery
+              </h3>
+              <p className="text-[#102D1F] opacity-80">
+                Driver delivers fresh laundry to your doorstep. Pay the
+                remaining balance.
+              </p>
+            </div>
+
+            {/* Step 4 - Rate & Review */}
+            <div className="bg-white rounded-2xl p-8 text-center hover:shadow-lg transition">
+              <div className="w-20 h-20 bg-[#B1CBC9] rounded-full flex items-center justify-center mx-auto mb-6">
+                <span className="text-3xl font-bold text-[#102D1F]">4</span>
+              </div>
+              <h3 className="text-xl font-bold text-[#102D1F] mb-3">
+                Rate & Review
+              </h3>
+              <p className="text-[#102D1F] opacity-80">
+                Share your feedback to help us maintain high service quality.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      {/* FOOTER */}
+      <footer className="bg-[#fefefe] py-8">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            {/* Brand */}
+            <div className="text-[#102D1F]">
+              <h3 className="text-2xl font-bold font-[Changa_One]">
+                Laundrify
+              </h3>
+            </div>
+
+            {/* Links */}
+            <div className="flex gap-8 text-[#102D1F]">
+              <a href="#" className="hover:opacity-70 transition">
+                About
+              </a>
+              <a href="#" className="hover:opacity-70 transition">
+                Services
+              </a>
+              <a href="#" className="hover:opacity-70 transition">
+                Contact
+              </a>
+              <a href="#" className="hover:opacity-70 transition">
+                Privacy
+              </a>
+            </div>
+          </div>
+
+          {/* Copyright */}
+          <div className="mt-6 pt-6 border-t border-[#102D1F] border-opacity-20 text-center">
+            <p className="text-[#102D1F] text-sm">
+              © 2024 Laundrify. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
