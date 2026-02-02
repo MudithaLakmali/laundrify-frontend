@@ -18,6 +18,23 @@ type DriverDetailsData = {
 	profileImage: File | null;
 };
 
+type LaundryDetailsData = {
+	laundryName: string;
+	location: string;
+	contactNumber: string;
+	alternateContactNumber: string;
+	contactEmail: string;
+	website: string;
+	description: string;
+	openingHours: string;
+	closingHours: string;
+	servicesOffered: string;
+	logo: File | null;
+	shopImage: File | null;
+	additionalImage1: File | null;
+	additionalImage2: File | null;
+};
+
 export default function Signup() {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -26,7 +43,7 @@ export default function Signup() {
 	const [role, setRole] = useState("customer");
 	const [status, setStatus] = useState<AuthResponse | null>(null);
 	const [loading, setLoading] = useState(false);
-	const [registrationStep, setRegistrationStep] = useState<"signup" | "driver-details">("signup");
+	const [registrationStep, setRegistrationStep] = useState<"signup" | "driver-details" | "laundry-details">("signup");
 	const [tempUserId, setTempUserId] = useState<string | null>(null);
 	const [driverDetails, setDriverDetails] = useState<DriverDetailsData>({
 		licenseNumber: "",
@@ -38,6 +55,23 @@ export default function Signup() {
 		licenseImage: null,
 		vehicleImage: null,
 		profileImage: null,
+	});
+
+	const [laundryDetails, setLaundryDetails] = useState<LaundryDetailsData>({
+		laundryName: "",
+		location: "",
+		contactNumber: "",
+		alternateContactNumber: "",
+		contactEmail: "",
+		website: "",
+		description: "",
+		openingHours: "",
+		closingHours: "",
+		servicesOffered: "",
+		logo: null,
+		shopImage: null,
+		additionalImage1: null,
+		additionalImage2: null,
 	});
 
 	const router = useRouter();
@@ -60,6 +94,18 @@ export default function Signup() {
 		(e: React.ChangeEvent<HTMLInputElement>) => {
 			const file = e.target.files?.[0] || null;
 			setDriverDetails((prev) => ({ ...prev, [field]: file }));
+		};
+
+	const handleLaundryDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+		const { name, value } = e.target;
+		setLaundryDetails((prev) => ({ ...prev, [name]: value }));
+	};
+
+	const handleLaundryFileChange =
+		(field: keyof Pick<LaundryDetailsData, "logo" | "shopImage" | "additionalImage1" | "additionalImage2">) =>
+		(e: React.ChangeEvent<HTMLInputElement>) => {
+			const file = e.target.files?.[0] || null;
+			setLaundryDetails((prev) => ({ ...prev, [field]: file }));
 		};
 
 	const handleSubmit = async (e: React.FormEvent) => {
@@ -102,6 +148,10 @@ export default function Signup() {
 					setTempUserId(data.userId);
 					setRegistrationStep("driver-details");
 					setStatus({ ...data, message: "Step 1 complete. Please provide driver details." });
+				} else if (role === "laundry") {
+					setTempUserId(data.userId);
+					setRegistrationStep("laundry-details");
+					setStatus({ ...data, message: "Step 1 complete. Please provide laundry details." });
 				} else {
 					login(
 						{
@@ -176,6 +226,82 @@ export default function Signup() {
 
 			if (payload.success) {
 				alert("Driver registration completed successfully! Please login to continue.");
+				router.push("/login");
+			}
+		} catch (err) {
+			const message = err instanceof Error ? err.message : "Unexpected error";
+			setStatus({
+				success: false,
+				message,
+				token: null,
+				refreshToken: null,
+				userId: null,
+				email: null,
+				name: null,
+				role: null,
+			});
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const handleCompleteLaundryRegistration = async (e: React.FormEvent) => {
+		e.preventDefault();
+
+		if (!tempUserId) {
+			setStatus({
+				success: false,
+				message: "User ID not found. Please signup again.",
+				token: null,
+				refreshToken: null,
+				userId: null,
+				email: null,
+				name: null,
+				role: null,
+			});
+			return;
+		}
+
+		setLoading(true);
+
+		try {
+			const formData = new FormData();
+			
+			// Create JSON data object for text fields
+			const laundryData = {
+				userId: tempUserId,
+				laundryName: laundryDetails.laundryName,
+				location: laundryDetails.location,
+				contactNumber: laundryDetails.contactNumber,
+				alternateContactNumber: laundryDetails.alternateContactNumber,
+				contactEmail: laundryDetails.contactEmail,
+				website: laundryDetails.website,
+				description: laundryDetails.description,
+				openingHours: laundryDetails.openingHours,
+				closingHours: laundryDetails.closingHours,
+				servicesOffered: laundryDetails.servicesOffered
+			};
+			
+			// Append JSON data as a blob with application/json content type
+			formData.append("data", new Blob([JSON.stringify(laundryData)], { type: "application/json" }));
+
+			// Append image files
+			if (laundryDetails.logo) formData.append("logo", laundryDetails.logo);
+			if (laundryDetails.shopImage) formData.append("shopImage", laundryDetails.shopImage);
+			if (laundryDetails.additionalImage1) formData.append("additionalImage1", laundryDetails.additionalImage1);
+			if (laundryDetails.additionalImage2) formData.append("additionalImage2", laundryDetails.additionalImage2);
+
+			const res = await fetch(`${API_BASE_URL}/complete-laundry-registration`, {
+				method: "POST",
+				body: formData,
+			});
+
+			const payload = await parseAuthResponse(res);
+			console.log("[Signup] complete-laundry-registration response:", payload);
+			setStatus(payload);
+
+			if (payload.success) {
+				alert("Laundry registration completed successfully! Please login to continue.");
 				router.push("/login");
 			}
 		} catch (err) {
@@ -277,7 +403,7 @@ export default function Signup() {
 							</div>
 						)}
 					</div>
-				) : (
+				) : registrationStep === "driver-details" ? (
 					<div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-2xl">
 						<h1 className="text-2xl font-bold mb-4 font-[Changa_One]">Complete Driver Registration - Step 2</h1>
 						<p className="text-sm text-gray-600 mb-6">Please provide additional details to complete your driver profile.</p>
@@ -346,7 +472,219 @@ export default function Signup() {
 							</div>
 						)}
 					</div>
-				)}
+				) : registrationStep === "laundry-details" ? (
+					<div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-4xl">
+						<h1 className="text-2xl font-bold mb-4 font-[Changa_One]">Complete Laundry Registration - Step 2</h1>
+						<p className="text-sm text-gray-600 mb-6">Please provide your laundry business details to complete registration.</p>
+						<form onSubmit={handleCompleteLaundryRegistration} className="space-y-6">
+							{/* Basic Information */}
+							<div className="space-y-4">
+								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Business Information</h2>
+								<div className="grid md:grid-cols-2 gap-4">
+									<div>
+										<label className="block text-sm font-medium mb-1">Laundry Name *</label>
+										<input 
+											name="laundryName" 
+											value={laundryDetails.laundryName} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Location *</label>
+										<input 
+											name="location" 
+											value={laundryDetails.location} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+									</div>
+								</div>
+								<div>
+									<label className="block text-sm font-medium mb-1">Description *</label>
+									<textarea 
+										name="description" 
+										value={laundryDetails.description} 
+										onChange={handleLaundryDetailsChange} 
+										className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+										rows={3} 
+										placeholder="Describe your laundry services..."
+										required 
+									/>
+								</div>
+							</div>
+
+							{/* Contact Information */}
+							<div className="space-y-4">
+								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Contact Information</h2>
+								<div className="grid md:grid-cols-2 gap-4">
+									<div>
+										<label className="block text-sm font-medium mb-1">Primary Contact Number *</label>
+										<input 
+											name="contactNumber" 
+											type="tel" 
+											value={laundryDetails.contactNumber} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Alternate Contact Number</label>
+										<input 
+											name="alternateContactNumber" 
+											type="tel" 
+											value={laundryDetails.alternateContactNumber} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Contact Email *</label>
+										<input 
+											name="contactEmail" 
+											type="email" 
+											value={laundryDetails.contactEmail} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Website</label>
+										<input 
+											name="website" 
+											type="url" 
+											value={laundryDetails.website} 
+											onChange={handleLaundryDetailsChange} 
+											placeholder="https://example.com"
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+										/>
+									</div>
+								</div>
+							</div>
+
+							{/* Operating Hours */}
+							<div className="space-y-4">
+								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Operating Hours</h2>
+								<div className="grid md:grid-cols-2 gap-4">
+									<div>
+										<label className="block text-sm font-medium mb-1">Opening Time *</label>
+										<input 
+											name="openingHours" 
+											type="time" 
+											value={laundryDetails.openingHours} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Closing Time *</label>
+										<input 
+											name="closingHours" 
+											type="time" 
+											value={laundryDetails.closingHours} 
+											onChange={handleLaundryDetailsChange} 
+											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+									</div>
+								</div>
+							</div>
+
+							{/* Services */}
+							<div className="space-y-4">
+								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Services Offered</h2>
+								<div>
+									<label className="block text-sm font-medium mb-1">Services *</label>
+									<textarea 
+										name="servicesOffered" 
+										value={laundryDetails.servicesOffered} 
+										onChange={handleLaundryDetailsChange} 
+										className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+										rows={3} 
+										placeholder="e.g., Dry cleaning, Wash & fold, Ironing, Express service..."
+										required 
+									/>
+								</div>
+							</div>
+
+							{/* Images */}
+							<div className="space-y-4">
+								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Images</h2>
+								<div className="grid md:grid-cols-2 gap-4">
+									<div>
+										<label className="block text-sm font-medium mb-1">Business Logo *</label>
+										<input 
+											type="file" 
+											accept="image/*" 
+											onChange={handleLaundryFileChange("logo")} 
+											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+										{laundryDetails.logo && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.logo.name}</p>}
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Shop/Building Image *</label>
+										<input 
+											type="file" 
+											accept="image/*" 
+											onChange={handleLaundryFileChange("shopImage")} 
+											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+											required 
+										/>
+										{laundryDetails.shopImage && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.shopImage.name}</p>}
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Additional Image 1</label>
+										<input 
+											type="file" 
+											accept="image/*" 
+											onChange={handleLaundryFileChange("additionalImage1")} 
+											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+										/>
+										{laundryDetails.additionalImage1 && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.additionalImage1.name}</p>}
+									</div>
+									<div>
+										<label className="block text-sm font-medium mb-1">Additional Image 2</label>
+										<input 
+											type="file" 
+											accept="image/*" 
+											onChange={handleLaundryFileChange("additionalImage2")} 
+											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
+										/>
+										{laundryDetails.additionalImage2 && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.additionalImage2.name}</p>}
+									</div>
+								</div>
+							</div>
+
+							<div className="flex gap-3">
+								<button 
+									type="button" 
+									onClick={() => setRegistrationStep("signup")} 
+									className="flex-1 px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition"
+								>
+									Back
+								</button>
+								<button 
+									type="submit" 
+									className="flex-1 px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 transition disabled:opacity-70" 
+									disabled={loading}
+								>
+									{loading ? "Completing..." : "Complete Registration"}
+								</button>
+							</div>
+						</form>
+						{status && (
+							<div className={`mt-4 text-sm ${status.success ? "text-green-700" : "text-red-700"}`}>
+								<p className="font-semibold">{status.message}</p>
+							</div>
+						)}
+					</div>
+				) : null}
 			</main>
 		</>
 	);
