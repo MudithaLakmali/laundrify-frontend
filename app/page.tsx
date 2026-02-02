@@ -29,13 +29,13 @@ export default function Home() {
             {/* Buttons */}
             <div className="flex gap-4">
               <Link href="/signup">
-                <button className="px-6 py-3 bg-[#102D1F] text-white rounded-lg font-medium hover:opacity-90 transition">
+                <button className="px-6 py-3 bg-[#102D1F] text-white rounded-lg font-medium hover:opacity-90 hover:scale-105 transition-transform duration-200 shadow-md hover:shadow-lg">
                   Get Started
                 </button>
               </Link>
 
               <Link href="/login">
-                <button className="px-6 py-3 border-2 border-[#143F62] text-[#102D1F] rounded-lg font-medium hover:bg-[#102D1F] hover:text-white transition">
+                <button className="px-6 py-3 border-2 border-[#143F62] text-[#102D1F] rounded-lg font-medium hover:bg-[#102D1F] hover:text-white hover:scale-105 transition-transform duration-200 shadow-md hover:shadow-lg">
                   Login
                 </button>
               </Link>
@@ -53,21 +53,22 @@ export default function Home() {
             />
           </div>
         </div>
-        
       </main>
 
       {/* HOW IT WORKS SECTION - Minimalistic */}
-      <section className="bg-[#B1CBC9] py-2 px-6 pb-15">
-        <div className="max-w-6xl mx-auto text-center  ">
-          <h2 className="text-4xl font-bold text-[#0F2D20] mb-20 font-[Changa_One]">
+      <section className="bg-[#B1CBC9] py-16 px-6">
+        <div className="max-w-6xl mx-auto text-center">
+          <h2 className="text-4xl font-bold text-[#0F2D20] mb-16 font-[Changa_One]">
             How It Works
           </h2>
 
-          {/* Steps Grid */}
+          {/* Steps Grid - Enhanced with color and style */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {/* Step 1 - Place Order */}
-            <div className="flex flex-col items-center gap-4">
-              <Shirt className="w-12 h-12 text-[#0F2D20]" />
+            <div className="flex flex-col items-center gap-4 bg-white/60 rounded-2xl p-6 shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <div className="bg-[#B1CBC9] p-4 rounded-full mb-2 flex items-center justify-center">
+                <Shirt className="w-10 h-10 text-[#0F2D20]" />
+              </div>
               <h3 className="text-xl font-semibold text-[#0F2D20]">
                 Place Order
               </h3>
@@ -77,8 +78,10 @@ export default function Home() {
             </div>
 
             {/* Step 2 - Laundry Processing */}
-            <div className="flex flex-col items-center gap-4">
-              <Smartphone className="w-12 h-12 text-[#0F2D20]" />
+            <div className="flex flex-col items-center gap-4 bg-white/60 rounded-2xl p-6 shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <div className="bg-[#B1CBC9] p-4 rounded-full mb-2 flex items-center justify-center">
+                <Smartphone className="w-10 h-10 text-[#0F2D20]" />
+              </div>
               <h3 className="text-xl font-semibold text-[#0F2D20]">
                 Laundry Processing
               </h3>
@@ -88,8 +91,10 @@ export default function Home() {
             </div>
 
             {/* Step 3 - Delivery */}
-            <div className="flex flex-col items-center gap-4">
-              <Truck className="w-12 h-12 text-[#0F2D20]" />
+            <div className="flex flex-col items-center gap-4 bg-white/60 rounded-2xl p-6 shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <div className="bg-[#B1CBC9] p-4 rounded-full mb-2 flex items-center justify-center">
+                <Truck className="w-10 h-10 text-black" />
+              </div>
               <h3 className="text-xl font-semibold text-[#0F2D20]">Delivery</h3>
               <p className="text-[#0F2D20] opacity-80 text-center text-sm">
                 Driver delivers fresh laundry to your doorstep.
@@ -97,8 +102,10 @@ export default function Home() {
             </div>
 
             {/* Step 4 - Rate & Review */}
-            <div className="flex flex-col items-center gap-4">
-              <Star className="w-12 h-12 text-[#0F2D20]" />
+            <div className="flex flex-col items-center gap-4 bg-white/60 rounded-2xl p-6 shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <div className="bg-[#B1CBC9] p-4 rounded-full mb-2 flex items-center justify-center">
+                <Star className="w-10 h-10 text-[#0F2D20]" />
+              </div>
               <h3 className="text-xl font-semibold text-[#0F2D20]">
                 Rate & Review
               </h3>
@@ -111,39 +118,131 @@ export default function Home() {
       </section>
       {/* WHY CHOOSE US SECTION */}
       <section className="bg-[#B1CBC9] py-20 px-6">
-        <div className="max-w-4xl mx-auto border-6 border border-[#0F2D20] p-15 rounded-2xl">
-          <h2 className="text-4xl font-bold text-[#0F2D20] mb-6 text-center font-[Changa_One]">
-            Why Choose Laundryfy?
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-bold text-[#0F2D20] mb-12 text-center font-[Changa_One]">
+            Why Choose Laundrify?
           </h2>
 
-          <ul className="list-disc list-inside text-[#0F2D20] text-lg space-y-4">
-            <li>
-              <span className="font-semibold">Fast & Reliable Service:</span>{" "}
-              On-time laundry every time—so you never wait.
-            </li>
-            <li>
-              <span className="font-semibold">
-                Convenient Pickup & Delivery:
-              </span>{" "}
-              We come to you and drop off your fresh laundry at your doorstep.
-            </li>
-            <li>
-              <span className="font-semibold">Affordable Pricing:</span> Quality
-              laundry service without hurting your wallet.
-            </li>
-            <li>
-              <span className="font-semibold">Eco-Friendly Cleaning:</span> Safe
-              detergents and energy-efficient machines for a greener planet.
-            </li>
-            <li>
-              <span className="font-semibold">Professional Care:</span> Clothes
-              handled by experts, ensuring no stains or damage.
-            </li>
-            <li>
-              <span className="font-semibold">Easy Online Booking:</span> Book
-              your laundry in just a few clicks—simple and hassle-free.
-            </li>
-          </ul>
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="bg-white/40 border-l-4 border-[#0F2D20] p-6 rounded-xl shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <h3 className="font-semibold text-[#0F2D20] text-lg mb-2">
+                Fast & Reliable Service
+              </h3>
+              <p className="text-[#0F2D20]">
+                On-time laundry every time—so you never wait.
+              </p>
+            </div>
+
+            <div className="bg-white/40 border-l-4 border-[#0F2D20] p-6 rounded-xl shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <h3 className="font-semibold text-[#0F2D20] text-lg mb-2">
+                Convenient Pickup & Delivery
+              </h3>
+              <p className="text-[#0F2D20]">
+                We come to you and drop off your fresh laundry at your doorstep.
+              </p>
+            </div>
+
+            <div className="bg-white/40 border-l-4 border-[#0F2D20] p-6 rounded-xl shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <h3 className="font-semibold text-[#0F2D20] text-lg mb-2">
+                Affordable Pricing
+              </h3>
+              <p className="text-[#0F2D20]">
+                Quality laundry service without hurting your wallet.
+              </p>
+            </div>
+
+            <div className="bg-white/40 border-l-4 border-[#0F2D20] p-6 rounded-xl shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <h3 className="font-semibold text-[#0F2D20] text-lg mb-2">
+                Eco-Friendly Cleaning
+              </h3>
+              <p className="text-[#0F2D20]">
+                Safe detergents and energy-efficient machines for a greener
+                planet.
+              </p>
+            </div>
+
+            <div className="bg-white/40 border-l-4 border-[#0F2D20] p-6 rounded-xl shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <h3 className="font-semibold text-[#0F2D20] text-lg mb-2">
+                Professional Care
+              </h3>
+              <p className="text-[#0F2D20]">
+                Clothes handled by experts, ensuring no stains or damage.
+              </p>
+            </div>
+
+            <div className="bg-white/40 border-l-4 border-[#0F2D20] p-6 rounded-xl shadow-md hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <h3 className="font-semibold text-[#0F2D20] text-lg mb-2">
+                Easy Online Booking
+              </h3>
+              <p className="text-[#0F2D20]">
+                Book your laundry in just a few clicks—simple and hassle-free.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      {/* CUSTOMER REVIEWS SECTION */}
+      <section className="bg-[#B1CBC9] py-20 px-6">
+        <div className="max-w-6xl mx-auto text-center">
+          <h2 className="text-4xl font-bold text-[#0F2D20] mb-12 font-[Changa_One]">
+            What Our Customers Say
+          </h2>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {/* Review 1 */}
+            <div className="bg-white/40 p-6 rounded-2xl shadow-md flex flex-col items-center gap-4 hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <p className="text-[#0F2D20] opacity-90 text-sm text-center">
+                "Laundrify is amazing! My laundry is always clean and delivered
+                on time. Highly recommend!"
+              </p>
+              <div className="flex items-center gap-3 mt-4">
+                <img
+                  src="/images/review person.png"
+                  alt="User 1"
+                  className="w-12 h-12 rounded-full object-cover"
+                />
+                <span className="text-[#0F2D20] font-semibold">
+                  Lakmali peligedara
+                </span>
+              </div>
+            </div>
+
+            {/* Review 2 */}
+            <div className="bg-white/40 p-6 rounded-2xl shadow-md flex flex-col items-center gap-4 hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <p className="text-[#0F2D20] opacity-90 text-sm text-center">
+                "Super convenient and reliable. The pickup and delivery service
+                is a game-changer."
+              </p>
+              <div className="flex items-center gap-3 mt-4">
+                <img
+                  src="/images/review person.png"
+                  alt="User 2"
+                  className="w-12 h-12 rounded-full object-cover"
+                />
+                <span className="text-[#0F2D20] font-semibold">
+                  Chathuri wathsala
+                </span>
+              </div>
+            </div>
+
+            {/* Review 3 */}
+            <div className="bg-white/40 p-6 rounded-2xl shadow-md flex flex-col items-center gap-4 hover:scale-105 hover:shadow-xl transition-transform duration-200 cursor-pointer">
+              <p className="text-[#0F2D20] opacity-90 text-sm text-center">
+                "Affordable pricing and eco-friendly cleaning make Laundrify my
+                go-to laundry service."
+              </p>
+              <div className="flex items-center gap-3 mt-4">
+                <img
+                  src="/images/review person.png"
+                  alt="User 3"
+                  className="w-12 h-12 rounded-full object-cover"
+                />
+                <span className="text-[#0F2D20] font-semibold">
+                  Anjalee Amarakoon
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -160,16 +259,16 @@ export default function Home() {
 
             {/* Links */}
             <div className="flex gap-8 text-[#102D1F]">
-              <a href="#" className="hover:opacity-70 transition">
+              <a href="#" className="hover:opacity-80 hover:scale-110 transition-transform duration-200">
                 About
               </a>
-              <a href="#" className="hover:opacity-70 transition">
+              <a href="#" className="hover:opacity-80 hover:scale-110 transition-transform duration-200">
                 Services
               </a>
-              <a href="#" className="hover:opacity-70 transition">
+              <a href="#" className="hover:opacity-80 hover:scale-110 transition-transform duration-200">
                 Contact
               </a>
-              <a href="#" className="hover:opacity-70 transition">
+              <a href="#" className="hover:opacity-80 hover:scale-110 transition-transform duration-200">
                 Privacy
               </a>
             </div>

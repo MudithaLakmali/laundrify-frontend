@@ -1,21 +1,70 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Navbar from '../components/navbar';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Navbar from "../components/navbar";
+import { API_BASE_URL, AuthResponse, parseAuthResponse, storeTokens } from "@/lib/auth";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState('customer');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState<AuthResponse | null>(null);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { login, user, isAuthenticated } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (isAuthenticated && user?.role) {
+      const rolePath = user.role.toLowerCase();
+      router.push(`/${rolePath}/dashboard`);
+    }
+  }, [isAuthenticated, user, router]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement login logic
-    console.log('Login:', { email, password, role });
-    // Redirect based on role
-    router.push(`/${role}/dashboard`);
+    setLoading(true);
+    setStatus(null);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await parseAuthResponse(response);
+      console.log("[Login] /login response:", data);
+      setStatus(data);
+
+      if (data.success && data.token && data.role && data.userId && data.name && data.email) {
+        login(
+          {
+            userId: data.userId,
+            email: data.email,
+            name: data.name,
+            role: data.role,
+          },
+          data.token,
+          data.refreshToken
+        );
+        const rolePath = data.role.toLowerCase();
+        router.push(`/${rolePath}/dashboard`);
+      }
+    } catch (error) {
+      setStatus({
+        token: null,
+        refreshToken: null,
+        message: error instanceof Error ? error.message : "Unexpected error",
+        success: false,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -26,7 +75,9 @@ export default function Login() {
           <h1 className="text-3xl font-bold mb-6 text-center font-[Changa_One]">Login</h1>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium mb-1">Email</label>
+              <label htmlFor="email" className="block text-sm font-medium mb-1">
+                Email
+              </label>
               <input
                 type="email"
                 id="email"
@@ -37,7 +88,9 @@ export default function Login() {
               />
             </div>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium mb-1">Password</label>
+              <label htmlFor="password" className="block text-sm font-medium mb-1">
+                Password
+              </label>
               <input
                 type="password"
                 id="password"
@@ -47,29 +100,26 @@ export default function Login() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
               />
             </div>
-            <div>
-              <label htmlFor="role" className="block text-sm font-medium mb-1">Role</label>
-              <select
-                id="role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
-              >
-                <option value="customer">Customer</option>
-                <option value="driver">Driver</option>
-                <option value="laundry">Laundry</option>
-              </select>
-            </div>
             <button
               type="submit"
-              className="w-full px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 transition"
+              className="w-full px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 transition disabled:opacity-70"
+              disabled={loading}
             >
-              Login
+              {loading ? "Logging In..." : "Login"}
             </button>
           </form>
           <p className="mt-4 text-center text-sm">
-            Don't have an account? <a href="/signup" className="text-[#143F62] hover:underline">Sign up</a>
+            Don't have an account?{" "}
+            <a href="/signup" className="text-[#143F62] hover:underline">
+              Sign up
+            </a>
           </p>
+          {status && (
+            <div className={`mt-4 text-sm ${status.success ? "text-green-700" : "text-red-700"}`}>
+              <p className="font-semibold">{status.message}</p>
+              {status.role && <p>Role: {status.role}</p>}
+            </div>
+          )}
         </div>
       </main>
     </>
