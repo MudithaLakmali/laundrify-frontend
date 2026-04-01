@@ -19,7 +19,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="bg-[#102D1F] text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50">
+    <nav className="bg-[#A8D7E3] text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50">
       <Link href="/" className="text-2xl font-bold font-[Changa_One]">
         Laundrify
       </Link>

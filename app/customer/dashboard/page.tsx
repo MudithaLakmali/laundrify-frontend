@@ -1,8 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "../../components/navbar";
+import { useAuth } from "@/contexts/AuthContext";
+
+type UserProfile = {
+  userId: string;
+  name: string;
+  email: string;
+  contactNumber?: string;
+  address?: string;
+  role: string;
+  createdAt?: number;
+};
+
 // Add some icons (using Heroicons CDN or similar for demo)
 const icons = {
   profile: (
@@ -35,20 +47,127 @@ const icons = {
 export default function CustomerDashboard() {
   const [activeTab, setActiveTab] = useState<
     "profile" | "orders" | "payments" | "support" | "placeOrder"
-  >("profile");
+  >("placeOrder");
   const [messages, setMessages] = useState([
     { from: "support", text: "Hi! How can we help you today?" },
   ]);
   const [newMsg, setNewMsg] = useState("");
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: "",
+    email: "",
+    contactNumber: "",
+    address: "",
+    password: ""
+  });
+  
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      if (!user?.userId) return;
+      
+      setLoading(true);
+      try {
+        const token = localStorage.getItem("laundrifyToken");
+        const response = await fetch(`http://localhost:8080/api/user/${user.userId}`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log(data);
+          setUserProfile(data);
+          setProfileForm({
+            name: data.name || "",
+            email: data.email || "",
+            contactNumber: data.contactNumber || "",
+            address: data.address || "",
+            password: ""
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching user profile:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserProfile();
+  }, [user?.userId]);
+
+  const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setProfileForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleProfileUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.userId) return;
+
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("laundrifyToken");
+      const response = await fetch(`http://localhost:8080/api/user/${user.userId}`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: profileForm.name,
+          email: profileForm.email,
+          contactNumber: profileForm.contactNumber,
+          address: profileForm.address,
+          ...(profileForm.password && { password: profileForm.password })
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setUserProfile(data);
+        alert("Profile updated successfully!");
+        setProfileForm(prev => ({ ...prev, password: "" }));
+      } else {
+        alert("Failed to update profile");
+      }
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      alert("Error updating profile");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sendMessage = () => {
+    if (newMsg.trim()) {
+      setMessages([...messages, { from: "me", text: newMsg }]);
+      setNewMsg("");
+    }
+  };
 
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-[#B1CCC9] flex pt-15">
+      <div className="flex min-h-screen bg-gradient-to-br from-[#B1CBC9] via-[#FEFEFE] to-[#B1CBC9] pt-20">
         {/* Sidebar */}
-        <aside className="w-64 bg-[#FEFEFE]/40 shadow-lg p-6 min-h-screen">
-          <h2 className="text-2xl font-bold mb-8 text-[#0F2D20]">Dashboard</h2>
-          <nav className="space-y-3">
+        <aside className="w-64 bg-[#FEFEFE]/50 backdrop-blur-sm p-6 border-r border-[#0F2D20]/10 shadow-lg">
+          <h2 className="text-2xl font-bold mb-6 text-[#0F2D20]">Customer Dashboard</h2>
+          <nav className="flex flex-col space-y-2">
+            <button
+              onClick={() => setActiveTab("placeOrder")}
+              className={`w-full flex items-center text-left px-4 py-3 rounded-lg transition-all duration-200 font-medium ${
+                activeTab === "placeOrder"
+                  ? "bg-[#0F2D20] text-white shadow-md"
+                  : "text-[#0F2D20] hover:bg-[#FEFEFE]/60"
+              }`}
+            >
+              {icons.placeOrder} Place Order
+            </button>
             <button
               onClick={() => setActiveTab("profile")}
               className={`w-full flex items-center text-left px-4 py-3 rounded-lg transition-all duration-200 font-medium ${
@@ -67,7 +186,7 @@ export default function CustomerDashboard() {
                   : "text-[#0F2D20] hover:bg-[#FEFEFE]/60"
               }`}
             >
-              {icons.orders} Orders
+              {icons.orders} My Orders
             </button>
             <button
               onClick={() => setActiveTab("payments")}
@@ -89,16 +208,6 @@ export default function CustomerDashboard() {
             >
               {icons.support} Support
             </button>
-            <button
-              onClick={() => setActiveTab("placeOrder")}
-              className={`w-full flex items-center text-left px-4 py-3 rounded-lg transition-all duration-200 font-medium ${
-                activeTab === "placeOrder"
-                  ? "bg-[#0F2D20] text-white shadow-md"
-                  : "text-[#0F2D20] hover:bg-[#FEFEFE]/60"
-              }`}
-            >
-              {icons.placeOrder} Place Order
-            </button>
           </nav>
         </aside>
 
@@ -110,75 +219,103 @@ export default function CustomerDashboard() {
               <h3 className="text-3xl font-bold mb-6 text-[#0F2D20]">
                 Profile
               </h3>
-              <div className="flex items-center mb-8">
-                <img
-                  src=" "
-                  alt="Avatar"
-                  className="w-20 h-20 rounded-full border-4 border-[#0F2D20]/20 mr-6"
-                />
-                <div>
-                  <p className="font-semibold text-lg text-[#0F2D20]">John Doe</p>
-                  <p className="text-[#0F2D20]/60">john@example.com</p>
+              {loading && !userProfile ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0F2D20] mx-auto"></div>
+                  <p className="mt-4 text-[#0F2D20]/60">Loading profile...</p>
                 </div>
-              </div>
-              <form className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block font-semibold mb-2 text-[#0F2D20]">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="John Doe"
-                    className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-2 text-[#0F2D20]">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="john@example.com"
-                    className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-2 text-[#0F2D20]">
-                    Contact Number
-                  </label>
-                  <input
-                    type="tel"
-                    placeholder="+94 77 123 4567"
-                    className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-2 text-[#0F2D20]">
-                    Address
-                  </label>
-                  <textarea
-                    placeholder="123 Main Street, Colombo"
-                    rows={3}
-                    className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-2 text-[#0F2D20]">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
-                  />
-                </div>
-              </form>
-              <button
-                type="submit"
-                className="mt-8 bg-[#0F2D20] text-white px-8 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-md"
-              >
-                Update Profile
-              </button>
+              ) : (
+                <>
+                  <div className="flex items-center mb-8">
+                    <div className="w-20 h-20 rounded-full bg-[#0F2D20] text-white flex items-center justify-center text-2xl font-bold mr-6 border-4 border-[#0F2D20]/20">
+                      {userProfile?.name?.charAt(0).toUpperCase() || user?.name?.charAt(0).toUpperCase() || "U"}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-lg text-[#0F2D20]">{userProfile?.name || user?.name}</p>
+                      <p className="text-[#0F2D20]/60">{userProfile?.email || user?.email}</p>
+                      {userProfile?.createdAt && (
+                        <p className="text-sm text-[#0F2D20]/50 mt-1">
+                          Member since {new Date(userProfile.createdAt).toLocaleDateString()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <form onSubmit={handleProfileUpdate} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block font-semibold mb-2 text-[#0F2D20]">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        name="name"
+                        value={profileForm.name}
+                        onChange={handleProfileChange}
+                        placeholder="John Doe"
+                        className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-2 text-[#0F2D20]">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        name="email"
+                        value={profileForm.email}
+                        onChange={handleProfileChange}
+                        placeholder="john@example.com"
+                        className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-2 text-[#0F2D20]">
+                        Contact Number
+                      </label>
+                      <input
+                        type="tel"
+                        name="contactNumber"
+                        value={profileForm.contactNumber}
+                        onChange={handleProfileChange}
+                        placeholder="+94 77 123 4567"
+                        className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block font-semibold mb-2 text-[#0F2D20]">
+                        Address
+                      </label>
+                      <textarea
+                        name="address"
+                        value={profileForm.address}
+                        onChange={handleProfileChange}
+                        placeholder="123 Main Street, Colombo"
+                        rows={3}
+                        className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-2 text-[#0F2D20]">
+                        New Password (leave blank to keep current)
+                      </label>
+                      <input
+                        type="password"
+                        name="password"
+                        value={profileForm.password}
+                        onChange={handleProfileChange}
+                        placeholder="••••••••"
+                        className="w-full bg-[#FEFEFE]/40 border border-[#0F2D20]/20 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D20]/30 text-[#0F2D20] placeholder-[#0F2D20]/50"
+                      />
+                    </div>
+                  </form>
+                  <button
+                    onClick={handleProfileUpdate}
+                    disabled={loading}
+                    className="mt-8 bg-[#0F2D20] text-white px-8 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? "Updating..." : "Update Profile"}
+                  </button>
+                </>
+              )}
             </div>
           )}
 

@@ -17,7 +17,7 @@ export default function Login() {
   useEffect(() => {
     if (isAuthenticated && user?.role) {
       const rolePath = user.role.toLowerCase();
-      router.push(`/${rolePath}/dashboard`);
+      router.replace(`/${rolePath}/dashboard`);
     }
   }, [isAuthenticated, user, router]);
 
@@ -49,7 +49,7 @@ export default function Login() {
           data.refreshToken
         );
         const rolePath = data.role.toLowerCase();
-        router.push(`/${rolePath}/dashboard`);
+        router.replace(`/${rolePath}/dashboard`);
       }
     } catch (error) {
       setStatus({

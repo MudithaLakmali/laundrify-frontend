@@ -3,6 +3,8 @@
 import { useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthContext } from "@/contexts/AuthContext";
+import Navbar from "../../components/navbar";
+import { User, Truck, CreditCard, MapPin, Phone, Mail, Calendar, CheckCircle, Clock } from "lucide-react";
 
 type DriverDetails = {
 	id: string;
@@ -39,7 +41,7 @@ const DriverDashboard = () => {
 
 	useEffect(() => {
 		if (!authContext?.user || authContext.user.role !== "DRIVER") {
-			router.push("/login");
+			router.replace("/login");
 		}
 	}, [authContext, router]);
 
@@ -117,189 +119,233 @@ const DriverDashboard = () => {
 	}, [authContext?.user?.userId]);
 
 	if (!authContext?.user) {
-		return <div className="p-6">Loading...</div>;
+		return (
+			<>
+				<Navbar />
+				<div className="min-h-screen flex items-center justify-center bg-[#B1CBC9] pt-20">
+					<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0F2D20]"></div>
+				</div>
+			</>
+		);
 	}
 
 	if (loading) {
 		return (
-			<div className="p-6 flex items-center justify-center min-h-screen">
-				<div className="text-center">
-					<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#102D1F] mx-auto mb-4"></div>
-					<p className="text-gray-600">Loading driver details...</p>
+			<>
+				<Navbar />
+				<div className="min-h-screen flex items-center justify-center bg-[#B1CBC9] pt-20">
+					<div className="text-center">
+						<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0F2D20] mx-auto mb-4"></div>
+						<p className="text-[#0F2D20]/60">Loading driver details...</p>
+					</div>
 				</div>
-			</div>
+			</>
 		);
 	}
 
 	if (error) {
 		return (
-			<div className="p-6">
-				<div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-					<p className="font-semibold">Error</p>
-					<p className="text-sm">{error}</p>
+			<>
+				<Navbar />
+				<div className="min-h-screen flex items-center justify-center bg-[#B1CBC9] pt-20 p-6">
+					<div className="bg-red-50/80 backdrop-blur-sm border border-red-200 text-red-700 px-6 py-4 rounded-xl shadow-lg max-w-md">
+						<p className="font-semibold text-lg mb-2">Error</p>
+						<p className="text-sm">{error}</p>
+					</div>
 				</div>
-			</div>
+			</>
 		);
 	}
 
 	return (
-		<div className="min-h-screen bg-gray-50 p-6">
-			<div className="max-w-6xl mx-auto space-y-6">
-				{/* Header */}
-				<div className="bg-white rounded-lg shadow-md p-6">
-					<h1 className="text-3xl font-bold text-[#102D1F] mb-2">Driver Dashboard</h1>
-					<p className="text-gray-600">Welcome back, {authContext.user.name}!</p>
-				</div>
-
-				{driverDetails ? (
-					<>
-						{/* Personal Information */}
-						<div className="bg-white rounded-lg shadow-md p-6">
-							<h2 className="text-xl font-semibold text-[#102D1F] mb-4 border-b pb-2">Personal Information</h2>
-							<div className="grid md:grid-cols-2 gap-4">
-								<div>
-									<label className="text-sm font-medium text-gray-500">Full Name</label>
-									<p className="text-lg text-gray-900">{authContext.user.name}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Email</label>
-									<p className="text-lg text-gray-900">{authContext.user.email}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Phone Number</label>
-									<p className="text-lg text-gray-900">{driverDetails.phoneNumber}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Verification Status</label>
-									<p className={`text-lg font-semibold ${driverDetails.verified ? 'text-green-600' : 'text-yellow-600'}`}>
-										{driverDetails.verified ? '✓ Verified' : '⏳ Pending Verification'}
-									</p>
-								</div>
-								<div className="md:col-span-2">
-									<label className="text-sm font-medium text-gray-500">Address</label>
-									<p className="text-lg text-gray-900">{driverDetails.address}</p>
-								</div>
+		<>
+			<Navbar />
+			<div className="min-h-screen bg-[#B1CBC9] pt-20 pb-12 px-6">
+				<div className="max-w-6xl mx-auto space-y-6">
+					{/* Header */}
+					<div className="bg-[#FEFEFE]/40 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-[#0F2D20]/10">
+						<div className="flex items-center justify-between">
+							<div>
+								<h1 className="text-4xl font-bold text-[#0F2D20] mb-2 font-[Changa_One]">Driver Dashboard</h1>
+								<p className="text-[#0F2D20]/70 text-lg flex items-center gap-2">
+									<User className="w-5 h-5" />
+									Welcome back, {authContext.user.name}!
+								</p>
 							</div>
-						</div>
-
-						{/* License Information */}
-						<div className="bg-white rounded-lg shadow-md p-6">
-							<h2 className="text-xl font-semibold text-[#102D1F] mb-4 border-b pb-2">License Information</h2>
-							<div className="space-y-4">
-								<div>
-									<label className="text-sm font-medium text-gray-500">License Number</label>
-									<p className="text-lg text-gray-900 font-mono">{driverDetails.licenseNumber}</p>
-								</div>
-								{driverDetails.licenseImagePath && (
-									<div>
-										<label className="text-sm font-medium text-gray-500 block mb-2">License Image</label>
-										<img
-											src={getImageUrl(driverDetails.licenseImagePath) || ''}
-											alt="Driver License"
-											className="max-w-md rounded-lg border border-gray-300 shadow-sm hover:shadow-lg transition-shadow cursor-pointer"
-											onClick={() => window.open(getImageUrl(driverDetails.licenseImagePath) || '', '_blank')}
-										/>
-										<p className="text-xs text-gray-500 mt-1">Click to view full size</p>
-									</div>
-								)}
-							</div>
-						</div>
-
-						{/* Vehicle Information */}
-						<div className="bg-white rounded-lg shadow-md p-6">
-							<h2 className="text-xl font-semibold text-[#102D1F] mb-4 border-b pb-2">Vehicle Information</h2>
-							<div className="grid md:grid-cols-3 gap-4 mb-4">
-								<div>
-									<label className="text-sm font-medium text-gray-500">Vehicle Type</label>
-									<p className="text-lg text-gray-900 capitalize">{driverDetails.vehicleType}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Vehicle Model</label>
-									<p className="text-lg text-gray-900">{driverDetails.vehicleModel}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Vehicle Number</label>
-									<p className="text-lg text-gray-900 font-mono">{driverDetails.vehicleNumber}</p>
-								</div>
-							</div>
-							{driverDetails.vehicleImagePath && (
-								<div>
-									<label className="text-sm font-medium text-gray-500 block mb-2">Vehicle Image</label>
-									<img
-										src={getImageUrl(driverDetails.vehicleImagePath) || ''}
-										alt="Vehicle"
-										className="max-w-md rounded-lg border border-gray-300 shadow-sm hover:shadow-lg transition-shadow cursor-pointer"
-										onClick={() => window.open(getImageUrl(driverDetails.vehicleImagePath) || '', '_blank')}
-									/>
-									<p className="text-xs text-gray-500 mt-1">Click to view full size</p>
+							{driverDetails && (
+								<div className="flex items-center gap-3 bg-[#0F2D20] text-white px-6 py-3 rounded-lg shadow-md">
+									{driverDetails.verified ? (
+										<>
+											<CheckCircle className="w-6 h-6 text-green-400" />
+											<span className="font-semibold">Verified Driver</span>
+										</>
+									) : (
+										<>
+											<Clock className="w-6 h-6 text-yellow-400" />
+											<span className="font-semibold">Pending Verification</span>
+										</>
+									)}
 								</div>
 							)}
 						</div>
-
-						{/* Profile Image */}
-						{driverDetails.profileImagePath && (
-							<div className="bg-white rounded-lg shadow-md p-6">
-								<h2 className="text-xl font-semibold text-[#102D1F] mb-4 border-b pb-2">Profile Image</h2>
-								<div className="flex flex-col items-center">
-									<img
-										src={getImageUrl(driverDetails.profileImagePath) || ''}
-										alt="Profile"
-										className="w-48 h-48 rounded-full object-cover border-4 border-[#102D1F] shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
-										onClick={() => window.open(getImageUrl(driverDetails.profileImagePath) || '', '_blank')}
-									/>
-									<p className="text-xs text-gray-500 mt-2">Click to view full size</p>
-								</div>
-							</div>
-						)}
-
-						{/* Account Info */}
-						<div className="bg-white rounded-lg shadow-md p-6">
-							<h2 className="text-xl font-semibold text-[#102D1F] mb-4 border-b pb-2">Account Information</h2>
-							<div className="grid md:grid-cols-2 gap-4">
-								<div>
-									<label className="text-sm font-medium text-gray-500">Driver ID</label>
-								<p className="text-lg text-gray-900 font-mono">{driverDetails.id}</p>
-							</div>
-							<div>
-								<label className="text-sm font-medium text-gray-500">User ID</label>
-								<p className="text-lg text-gray-900 font-mono">{driverDetails.userId}</p>
-							</div>
-							<div>
-								<label className="text-sm font-medium text-gray-500">Registration Date</label>
-								
-									<p className="text-lg text-gray-900 font-mono">{driverDetails.id}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">User ID</label>
-									<p className="text-lg text-gray-900 font-mono">{driverDetails.userId}</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Registration Date</label>
-									<p className="text-lg text-gray-900">
-										{new Date(driverDetails.createdAt).toLocaleDateString('en-US', {
-											year: 'numeric',
-											month: 'long',
-											day: 'numeric'
-										})}
-									</p>
-								</div>
-								<div>
-									<label className="text-sm font-medium text-gray-500">Registration Time</label>
-									<p className="text-lg text-gray-900">
-										{new Date(driverDetails.createdAt).toLocaleTimeString('en-US')}
-									</p>
-								</div>
-							</div>
-						</div>
-					</>
-				) : (
-					<div className="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded">
-						<p className="font-semibold">No driver details found</p>
-						<p className="text-sm">Please complete your driver registration.</p>
 					</div>
-				)}
+
+					{driverDetails ? (
+						<>
+							{/* Personal Information */}
+							<div className="bg-[#FEFEFE]/40 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-[#0F2D20]/10 hover:shadow-xl transition-shadow duration-200">
+								<div className="flex items-center gap-3 mb-6 border-b border-[#0F2D20]/20 pb-4">
+									<div className="bg-[#B1CBC9] p-3 rounded-full">
+										<User className="w-6 h-6 text-[#0F2D20]" />
+									</div>
+									<h2 className="text-2xl font-bold text-[#0F2D20] font-[Changa_One]">Personal Information</h2>
+								</div>
+								<div className="grid md:grid-cols-2 gap-6">
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">
+											<User className="w-4 h-4" />
+											Full Name
+										</label>
+										<p className="text-lg text-[#0F2D20] font-semibold">{authContext.user.name}</p>
+									</div>
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">
+											<Mail className="w-4 h-4" />
+											Email
+										</label>
+										<p className="text-lg text-[#0F2D20] font-semibold">{authContext.user.email}</p>
+									</div>
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">
+											<Phone className="w-4 h-4" />
+											Phone Number
+										</label>
+										<p className="text-lg text-[#0F2D20] font-semibold">{driverDetails.phoneNumber}</p>
+									</div>
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">
+											<Calendar className="w-4 h-4" />
+											Registration Date
+										</label>
+										<p className="text-lg text-[#0F2D20] font-semibold">
+											{new Date(driverDetails.createdAt).toLocaleDateString('en-US', {
+												year: 'numeric',
+												month: 'long',
+												day: 'numeric'
+											})}
+										</p>
+									</div>
+									<div className="md:col-span-2 bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">
+											<MapPin className="w-4 h-4" />
+											Address
+										</label>
+										<p className="text-lg text-[#0F2D20] font-semibold">{driverDetails.address}</p>
+									</div>
+								</div>
+							</div>
+
+							{/* License Information */}
+							<div className="bg-[#FEFEFE]/40 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-[#0F2D20]/10 hover:shadow-xl transition-shadow duration-200">
+								<div className="flex items-center gap-3 mb-6 border-b border-[#0F2D20]/20 pb-4">
+									<div className="bg-[#B1CBC9] p-3 rounded-full">
+										<CreditCard className="w-6 h-6 text-[#0F2D20]" />
+									</div>
+									<h2 className="text-2xl font-bold text-[#0F2D20] font-[Changa_One]">License Information</h2>
+								</div>
+								<div className="space-y-6">
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 mb-2 block">License Number</label>
+										<p className="text-xl text-[#0F2D20] font-mono font-bold">{driverDetails.licenseNumber}</p>
+									</div>
+									{driverDetails.licenseImagePath && (
+										<div>
+											<label className="text-sm font-semibold text-[#0F2D20]/80 mb-3 block">License Image</label>
+											<div className="relative group">
+												<img
+													src={getImageUrl(driverDetails.licenseImagePath) || ''}
+													alt="Driver License"
+													className="max-w-md w-full rounded-xl border-2 border-[#0F2D20]/20 shadow-md hover:shadow-2xl transition-all duration-200 cursor-pointer group-hover:scale-[1.02]"
+													onClick={() => window.open(getImageUrl(driverDetails.licenseImagePath) || '', '_blank')}
+												/>
+												<p className="text-xs text-[#0F2D20]/50 mt-2 italic">Click to view full size</p>
+											</div>
+										</div>
+									)}
+								</div>
+							</div>
+
+							{/* Vehicle Information */}
+							<div className="bg-[#FEFEFE]/40 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-[#0F2D20]/10 hover:shadow-xl transition-shadow duration-200">
+								<div className="flex items-center gap-3 mb-6 border-b border-[#0F2D20]/20 pb-4">
+									<div className="bg-[#B1CBC9] p-3 rounded-full">
+										<Truck className="w-6 h-6 text-[#0F2D20]" />
+									</div>
+									<h2 className="text-2xl font-bold text-[#0F2D20] font-[Changa_One]">Vehicle Information</h2>
+								</div>
+								<div className="grid md:grid-cols-3 gap-6 mb-6">
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 mb-2 block">Vehicle Type</label>
+										<p className="text-lg text-[#0F2D20] font-semibold capitalize">{driverDetails.vehicleType}</p>
+									</div>
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 mb-2 block">Vehicle Model</label>
+										<p className="text-lg text-[#0F2D20] font-semibold">{driverDetails.vehicleModel}</p>
+									</div>
+									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
+										<label className="text-sm font-semibold text-[#0F2D20]/60 mb-2 block">Vehicle Number</label>
+										<p className="text-lg text-[#0F2D20] font-mono font-bold">{driverDetails.vehicleNumber}</p>
+									</div>
+								</div>
+								{driverDetails.vehicleImagePath && (
+									<div>
+										<label className="text-sm font-semibold text-[#0F2D20]/80 mb-3 block">Vehicle Image</label>
+										<div className="relative group">
+											<img
+												src={getImageUrl(driverDetails.vehicleImagePath) || ''}
+												alt="Vehicle"
+												className="max-w-md w-full rounded-xl border-2 border-[#0F2D20]/20 shadow-md hover:shadow-2xl transition-all duration-200 cursor-pointer group-hover:scale-[1.02]"
+												onClick={() => window.open(getImageUrl(driverDetails.vehicleImagePath) || '', '_blank')}
+											/>
+											<p className="text-xs text-[#0F2D20]/50 mt-2 italic">Click to view full size</p>
+										</div>
+									</div>
+								)}
+							</div>
+
+							{/* Profile Image */}
+							{driverDetails.profileImagePath && (
+								<div className="bg-[#FEFEFE]/40 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-[#0F2D20]/10 hover:shadow-xl transition-shadow duration-200">
+									<div className="flex items-center gap-3 mb-6 border-b border-[#0F2D20]/20 pb-4">
+										<div className="bg-[#B1CBC9] p-3 rounded-full">
+											<User className="w-6 h-6 text-[#0F2D20]" />
+										</div>
+										<h2 className="text-2xl font-bold text-[#0F2D20] font-[Changa_One]">Profile Image</h2>
+									</div>
+									<div className="flex flex-col items-center">
+										<div className="relative group">
+											<img
+												src={getImageUrl(driverDetails.profileImagePath) || ''}
+												alt="Profile"
+												className="w-56 h-56 rounded-full object-cover border-4 border-[#0F2D20] shadow-xl hover:shadow-2xl transition-all duration-200 cursor-pointer group-hover:scale-105"
+												onClick={() => window.open(getImageUrl(driverDetails.profileImagePath) || '', '_blank')}
+											/>
+											<div className="absolute inset-0 rounded-full bg-[#0F2D20]/0 group-hover:bg-[#0F2D20]/10 transition-all duration-200"></div>
+										</div>
+										<p className="text-xs text-[#0F2D20]/50 mt-4 italic">Click to view full size</p>
+									</div>
+								</div>
+							)}
+						</>
+					) : (
+						<div className="bg-yellow-50/80 backdrop-blur-sm border border-yellow-200 text-yellow-700 px-6 py-4 rounded-xl shadow-lg">
+							<p className="font-semibold text-lg mb-2">No driver details found</p>
+							<p className="text-sm">Please complete your driver registration.</p>
+						</div>
+					)}
+				</div>
 			</div>
-		</div>
+		</>
 	);
 };
 

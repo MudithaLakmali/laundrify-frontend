@@ -13,9 +13,6 @@ type DriverDetailsData = {
 	vehicleNumber: string;
 	phoneNumber: string;
 	address: string;
-	licenseImage: File | null;
-	vehicleImage: File | null;
-	profileImage: File | null;
 };
 
 type LaundryDetailsData = {
@@ -52,9 +49,6 @@ export default function Signup() {
 		vehicleNumber: "",
 		phoneNumber: "",
 		address: "",
-		licenseImage: null,
-		vehicleImage: null,
-		profileImage: null,
 	});
 
 	const [laundryDetails, setLaundryDetails] = useState<LaundryDetailsData>({
@@ -80,7 +74,7 @@ export default function Signup() {
 	useEffect(() => {
 		if (isAuthenticated && user?.role) {
 			const rolePath = user.role.toLowerCase();
-			router.push(`/${rolePath}/dashboard`);
+			router.replace(`/${rolePath}/dashboard`);
 		}
 	}, [isAuthenticated, user, router]);
 
@@ -89,22 +83,15 @@ export default function Signup() {
 		setDriverDetails((prev) => ({ ...prev, [name]: value }));
 	};
 
-	const handleFileChange =
-		(field: keyof Pick<DriverDetailsData, "licenseImage" | "vehicleImage" | "profileImage">) =>
-		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0] || null;
-			setDriverDetails((prev) => ({ ...prev, [field]: file }));
-		};
-
 	const handleLaundryDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
 		const { name, value } = e.target;
 		setLaundryDetails((prev) => ({ ...prev, [name]: value }));
 	};
 
 	const handleLaundryFileChange =
-		(field: keyof Pick<LaundryDetailsData, "logo" | "shopImage" | "additionalImage1" | "additionalImage2">) =>
+		(field: "logo" | "shopImage" | "additionalImage1" | "additionalImage2") =>
 		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0] || null;
+			const file = e.target.files?.[0] ?? null;
 			setLaundryDetails((prev) => ({ ...prev, [field]: file }));
 		};
 
@@ -163,7 +150,7 @@ export default function Signup() {
 						data.token,
 						data.refreshToken
 					);
-					router.push(`/${role}/dashboard`);
+					router.replace(`/${role}/dashboard`);
 				}
 			}
 		} catch (error) {
@@ -202,22 +189,18 @@ export default function Signup() {
 		setLoading(true);
 
 		try {
-			const formData = new FormData();
-			formData.append("userId", tempUserId);
-			formData.append("licenseNumber", driverDetails.licenseNumber);
-			formData.append("vehicleType", driverDetails.vehicleType);
-			formData.append("vehicleModel", driverDetails.vehicleModel);
-			formData.append("vehicleNumber", driverDetails.vehicleNumber);
-			formData.append("phoneNumber", driverDetails.phoneNumber);
-			formData.append("address", driverDetails.address);
-
-			if (driverDetails.licenseImage) formData.append("licenseImage", driverDetails.licenseImage);
-			if (driverDetails.vehicleImage) formData.append("vehicleImage", driverDetails.vehicleImage);
-			if (driverDetails.profileImage) formData.append("profileImage", driverDetails.profileImage);
-
 			const res = await fetch(`${API_BASE_URL}/complete-driver-registration`, {
 				method: "POST",
-				body: formData,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					userId: tempUserId,
+					licenseNumber: driverDetails.licenseNumber,
+					vehicleType: driverDetails.vehicleType,
+					vehicleModel: driverDetails.vehicleModel,
+					vehicleNumber: driverDetails.vehicleNumber,
+					phoneNumber: driverDetails.phoneNumber,
+					address: driverDetails.address,
+				}),
 			});
 
 			const payload = await parseAuthResponse(res);
@@ -265,35 +248,22 @@ export default function Signup() {
 		setLoading(true);
 
 		try {
-			const formData = new FormData();
-			
-			// Create JSON data object for text fields
-			const laundryData = {
-				userId: tempUserId,
-				laundryName: laundryDetails.laundryName,
-				location: laundryDetails.location,
-				contactNumber: laundryDetails.contactNumber,
-				alternateContactNumber: laundryDetails.alternateContactNumber,
-				contactEmail: laundryDetails.contactEmail,
-				website: laundryDetails.website,
-				description: laundryDetails.description,
-				openingHours: laundryDetails.openingHours,
-				closingHours: laundryDetails.closingHours,
-				servicesOffered: laundryDetails.servicesOffered
-			};
-			
-			// Append JSON data as a blob with application/json content type
-			formData.append("data", new Blob([JSON.stringify(laundryData)], { type: "application/json" }));
-
-			// Append image files
-			if (laundryDetails.logo) formData.append("logo", laundryDetails.logo);
-			if (laundryDetails.shopImage) formData.append("shopImage", laundryDetails.shopImage);
-			if (laundryDetails.additionalImage1) formData.append("additionalImage1", laundryDetails.additionalImage1);
-			if (laundryDetails.additionalImage2) formData.append("additionalImage2", laundryDetails.additionalImage2);
-
 			const res = await fetch(`${API_BASE_URL}/complete-laundry-registration`, {
 				method: "POST",
-				body: formData,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					userId: tempUserId,
+					laundryName: laundryDetails.laundryName,
+					location: laundryDetails.location,
+					contactNumber: laundryDetails.contactNumber,
+					alternateContactNumber: laundryDetails.alternateContactNumber,
+					contactEmail: laundryDetails.contactEmail,
+					website: laundryDetails.website,
+					description: laundryDetails.description,
+					openingHours: laundryDetails.openingHours,
+					closingHours: laundryDetails.closingHours,
+					servicesOffered: laundryDetails.servicesOffered,
+				}),
 			});
 
 			const payload = await parseAuthResponse(res);
@@ -374,17 +344,57 @@ export default function Signup() {
 								/>
 							</div>
 							<div>
-								<label htmlFor="role" className="block text-sm font-medium mb-1">Role</label>
-								<select
-									id="role"
-									value={role}
-									onChange={(e) => setRole(e.target.value)}
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
-								>
-									<option value="customer">Customer</option>
-									<option value="driver">Driver</option>
-									<option value="laundry">Laundry</option>
-								</select>
+								<label className="block text-sm font-medium mb-3">I want to sign up as</label>
+								<div className="grid grid-cols-3 gap-3">
+									<button
+										type="button"
+										onClick={() => setRole("customer")}
+										className={`p-4 rounded-lg border-2 transition-all ${
+											role === "customer"
+												? "border-[#102D1F] bg-[#102D1F] text-white shadow-lg"
+												: "border-gray-300 bg-white text-gray-700 hover:border-[#102D1F] hover:bg-gray-50"
+										}`}
+									>
+										<div className="flex flex-col items-center space-y-2">
+											<svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+											</svg>
+											<span className="text-sm font-medium">Customer</span>
+										</div>
+									</button>
+									<button
+										type="button"
+										onClick={() => setRole("driver")}
+										className={`p-4 rounded-lg border-2 transition-all ${
+											role === "driver"
+												? "border-[#102D1F] bg-[#102D1F] text-white shadow-lg"
+												: "border-gray-300 bg-white text-gray-700 hover:border-[#102D1F] hover:bg-gray-50"
+										}`}
+									>
+										<div className="flex flex-col items-center space-y-2">
+											<svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+											</svg>
+											<span className="text-sm font-medium">Driver</span>
+										</div>
+									</button>
+									<button
+										type="button"
+										onClick={() => setRole("laundry")}
+										className={`p-4 rounded-lg border-2 transition-all ${
+											role === "laundry"
+												? "border-[#102D1F] bg-[#102D1F] text-white shadow-lg"
+												: "border-gray-300 bg-white text-gray-700 hover:border-[#102D1F] hover:bg-gray-50"
+										}`}
+									>
+										<div className="flex flex-col items-center space-y-2">
+											<svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+											</svg>
+											<span className="text-sm font-medium">Laundry</span>
+										</div>
+									</button>
+								</div>
 							</div>
 							<button
 								type="submit"
@@ -439,23 +449,6 @@ export default function Signup() {
 							<div>
 								<label className="block text-sm font-medium mb-1">Address *</label>
 								<textarea name="address" value={driverDetails.address} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" rows={3} required />
-							</div>
-							<div className="grid md:grid-cols-3 gap-4">
-								<div>
-									<label className="block text-sm font-medium mb-1">License Image *</label>
-									<input type="file" accept="image/*" onChange={handleFileChange("licenseImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
-									{driverDetails.licenseImage && <p className="text-xs text-green-600 mt-1">✓ {driverDetails.licenseImage.name}</p>}
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Vehicle Image *</label>
-									<input type="file" accept="image/*" onChange={handleFileChange("vehicleImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
-									{driverDetails.vehicleImage && <p className="text-xs text-green-600 mt-1">✓ {driverDetails.vehicleImage.name}</p>}
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Profile Image *</label>
-									<input type="file" accept="image/*" onChange={handleFileChange("profileImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
-									{driverDetails.profileImage && <p className="text-xs text-green-600 mt-1">✓ {driverDetails.profileImage.name}</p>}
-								</div>
 							</div>
 							<div className="flex gap-3">
 								<button type="button" onClick={() => setRegistrationStep("signup")} className="flex-1 px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">
