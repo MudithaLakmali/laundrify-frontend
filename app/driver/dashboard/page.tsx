@@ -56,7 +56,7 @@ const DriverDashboard = () => {
 					throw new Error("Authentication token not found. Please login again.");
 				}
 
-				const url = `http://localhost:8080/api/driver/${authContext.user.userId}`;
+				const url = `http://localhost:8080/api/drivers/${authContext.user.userId}`;
 				const requestHeaders = {
 					"Authorization": `Bearer ${token}`,
 					"Content-Type": "application/json",

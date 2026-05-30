@@ -8,11 +8,14 @@ import { useAuth } from "@/contexts/AuthContext";
 
 type DriverDetailsData = {
 	licenseNumber: string;
+	licenseExpiryDate: string;
 	vehicleType: string;
 	vehicleModel: string;
 	vehicleNumber: string;
 	phoneNumber: string;
 	address: string;
+	selfieImage: File | null;
+	vehicleNumberPlateImage: File | null;
 };
 
 type LaundryDetailsData = {
@@ -41,14 +44,16 @@ export default function Signup() {
 	const [status, setStatus] = useState<AuthResponse | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [registrationStep, setRegistrationStep] = useState<"signup" | "driver-details" | "laundry-details">("signup");
-	const [tempUserId, setTempUserId] = useState<string | null>(null);
 	const [driverDetails, setDriverDetails] = useState<DriverDetailsData>({
 		licenseNumber: "",
+		licenseExpiryDate: "",
 		vehicleType: "",
 		vehicleModel: "",
 		vehicleNumber: "",
 		phoneNumber: "",
 		address: "",
+		selfieImage: null,
+		vehicleNumberPlateImage: null,
 	});
 
 	const [laundryDetails, setLaundryDetails] = useState<LaundryDetailsData>({
@@ -83,6 +88,13 @@ export default function Signup() {
 		setDriverDetails((prev) => ({ ...prev, [name]: value }));
 	};
 
+	const handleDriverFileChange =
+		(field: "selfieImage" | "vehicleNumberPlateImage") =>
+		(e: React.ChangeEvent<HTMLInputElement>) => {
+			const file = e.target.files?.[0] ?? null;
+			setDriverDetails((prev) => ({ ...prev, [field]: file }));
+		};
+
 	const handleLaundryDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
 		const { name, value } = e.target;
 		setLaundryDetails((prev) => ({ ...prev, [name]: value }));
@@ -115,43 +127,71 @@ export default function Signup() {
 		setStatus(null);
 
 		try {
-			const response = await fetch(`${API_BASE_URL}/signup`, {
+			if (role === "driver") {
+				setRegistrationStep("driver-details");
+				setStatus({
+					success: true,
+					message: "Step 1 complete. Please provide driver details.",
+					token: null,
+					refreshToken: null,
+					userId: null,
+					email,
+					name,
+					role: "DRIVER",
+				});
+				return;
+			}
+
+			if (role === "laundry") {
+				setRegistrationStep("laundry-details");
+				setStatus({
+					success: true,
+					message: "Step 1 complete. Please provide laundry details.",
+					token: null,
+					refreshToken: null,
+					userId: null,
+					email,
+					name,
+					role: "LAUNDRY",
+				});
+				return;
+			}
+
+			const [firstName, ...lastParts] = name.trim().split(" ");
+			const lastName = lastParts.join(" ") || "User";
+
+			const response = await fetch(`${API_BASE_URL}/signup/customer`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					name,
+					firstName: firstName || "Customer",
+					lastName,
 					email,
 					password,
-					confirmPassword,
-					role: role.toUpperCase(),
+					phoneNumber: "+94000000000",
+					address: "Address not provided",
+					city: "Colombo",
+					district: "Colombo",
+					postalCode: "00000",
+					province: "Western",
 				}),
 			});
+
 			const data = await parseAuthResponse(response);
-			console.log("[Signup] /signup response:", data);
+			console.log("[Signup] /signup/customer response:", data);
 			setStatus(data);
 
-			if (data.success && data.userId && data.token) {
-				if (role === "driver") {
-					setTempUserId(data.userId);
-					setRegistrationStep("driver-details");
-					setStatus({ ...data, message: "Step 1 complete. Please provide driver details." });
-				} else if (role === "laundry") {
-					setTempUserId(data.userId);
-					setRegistrationStep("laundry-details");
-					setStatus({ ...data, message: "Step 1 complete. Please provide laundry details." });
-				} else {
-					login(
-						{
-							userId: data.userId,
-							email: data.email!,
-							name: data.name!,
-							role: data.role!,
-						},
-						data.token,
-						data.refreshToken
-					);
-					router.replace(`/${role}/dashboard`);
-				}
+			if (data.success && data.userId && data.token && data.role) {
+				login(
+					{
+						userId: data.userId,
+						email: data.email || email,
+						name: data.name || name,
+						role: data.role,
+					},
+					data.token
+				);
+				router.replace(`/${role}/dashboard`);
 			}
 		} catch (error) {
 			setStatus({
@@ -172,35 +212,50 @@ export default function Signup() {
 	const handleCompleteDriverRegistration = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		if (!tempUserId) {
-			setStatus({
-				success: false,
-				message: "User ID not found. Please signup again.",
-				token: null,
-				refreshToken: null,
-				userId: null,
-				email: null,
-				name: null,
-				role: null,
-			});
-			return;
-		}
-
 		setLoading(true);
 
 		try {
-			const res = await fetch(`${API_BASE_URL}/complete-driver-registration`, {
+			const [firstName, ...lastParts] = name.trim().split(" ");
+			const lastName = lastParts.join(" ") || "Driver";
+
+			const formData = new FormData();
+			formData.append(
+				"data",
+				new Blob(
+					[
+						JSON.stringify({
+							firstName: firstName || "Driver",
+							lastName,
+							email,
+							password,
+							confirmPassword,
+							phoneNumber: driverDetails.phoneNumber,
+							address: driverDetails.address,
+							city: "Colombo",
+							district: "Colombo",
+							postalCode: "00000",
+							province: "Western",
+							licenseNumber: driverDetails.licenseNumber,
+							licenseExpiryDate: driverDetails.licenseExpiryDate,
+							vehicleType: driverDetails.vehicleType,
+							vehicleModel: driverDetails.vehicleModel,
+							vehicleNumber: driverDetails.vehicleNumber,
+						}),
+					],
+					{ type: "application/json" }
+				)
+			);
+
+			if (!driverDetails.selfieImage || !driverDetails.vehicleNumberPlateImage) {
+				throw new Error("Please upload selfie image and vehicle number plate image.");
+			}
+
+			formData.append("selfieImage", driverDetails.selfieImage);
+			formData.append("vehicleNumberPlateImage", driverDetails.vehicleNumberPlateImage);
+
+			const res = await fetch(`${API_BASE_URL}/signup/driver`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					userId: tempUserId,
-					licenseNumber: driverDetails.licenseNumber,
-					vehicleType: driverDetails.vehicleType,
-					vehicleModel: driverDetails.vehicleModel,
-					vehicleNumber: driverDetails.vehicleNumber,
-					phoneNumber: driverDetails.phoneNumber,
-					address: driverDetails.address,
-				}),
+				body: formData,
 			});
 
 			const payload = await parseAuthResponse(res);
@@ -231,39 +286,51 @@ export default function Signup() {
 	const handleCompleteLaundryRegistration = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		if (!tempUserId) {
-			setStatus({
-				success: false,
-				message: "User ID not found. Please signup again.",
-				token: null,
-				refreshToken: null,
-				userId: null,
-				email: null,
-				name: null,
-				role: null,
-			});
-			return;
-		}
-
 		setLoading(true);
 
 		try {
-			const res = await fetch(`${API_BASE_URL}/complete-laundry-registration`, {
+			const [ownerFirstName, ...ownerLastParts] = name.trim().split(" ");
+			const ownerLastName = ownerLastParts.join(" ") || "Owner";
+
+			const formData = new FormData();
+			formData.append(
+				"data",
+				new Blob(
+					[
+						JSON.stringify({
+							email,
+							password,
+							confirmPassword,
+							laundryName: laundryDetails.laundryName,
+							businessRegistrationNumber: "BRN-PLACEHOLDER",
+							taxId: "TAX-PLACEHOLDER",
+							description: laundryDetails.description,
+							openingHours: laundryDetails.openingHours,
+							closingHours: laundryDetails.closingHours,
+							servicesOffered: laundryDetails.servicesOffered,
+							ownerFirstName: ownerFirstName || "Owner",
+							ownerLastName,
+							ownerEmail: email,
+							address: laundryDetails.location,
+							city: "Colombo",
+							district: "Colombo",
+							postalCode: "00000",
+							province: "Western",
+							contactNumber: laundryDetails.contactNumber,
+						}),
+					],
+					{ type: "application/json" }
+				)
+			);
+
+			if (laundryDetails.logo) formData.append("logo", laundryDetails.logo);
+			if (laundryDetails.shopImage) formData.append("shopImage", laundryDetails.shopImage);
+			if (laundryDetails.additionalImage1) formData.append("additionalImage1", laundryDetails.additionalImage1);
+			if (laundryDetails.additionalImage2) formData.append("additionalImage2", laundryDetails.additionalImage2);
+
+			const res = await fetch(`${API_BASE_URL}/signup/laundry`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					userId: tempUserId,
-					laundryName: laundryDetails.laundryName,
-					location: laundryDetails.location,
-					contactNumber: laundryDetails.contactNumber,
-					alternateContactNumber: laundryDetails.alternateContactNumber,
-					contactEmail: laundryDetails.contactEmail,
-					website: laundryDetails.website,
-					description: laundryDetails.description,
-					openingHours: laundryDetails.openingHours,
-					closingHours: laundryDetails.closingHours,
-					servicesOffered: laundryDetails.servicesOffered,
-				}),
+				body: formData,
 			});
 
 			const payload = await parseAuthResponse(res);
@@ -428,6 +495,10 @@ export default function Signup() {
 									<input name="phoneNumber" type="tel" value={driverDetails.phoneNumber} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
 								</div>
 								<div>
+									<label className="block text-sm font-medium mb-1">License Expiry Date *</label>
+									<input name="licenseExpiryDate" type="date" value={driverDetails.licenseExpiryDate} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
+								</div>
+								<div>
 									<label className="block text-sm font-medium mb-1">Vehicle Type *</label>
 									<select name="vehicleType" value={driverDetails.vehicleType} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required>
 										<option value="">Select Type</option>
@@ -449,6 +520,16 @@ export default function Signup() {
 							<div>
 								<label className="block text-sm font-medium mb-1">Address *</label>
 								<textarea name="address" value={driverDetails.address} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" rows={3} required />
+							</div>
+							<div className="grid md:grid-cols-2 gap-4">
+								<div>
+									<label className="block text-sm font-medium mb-1">Selfie Image *</label>
+									<input type="file" accept="image/*" onChange={handleDriverFileChange("selfieImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
+								</div>
+								<div>
+									<label className="block text-sm font-medium mb-1">Vehicle Number Plate Image *</label>
+									<input type="file" accept="image/*" onChange={handleDriverFileChange("vehicleNumberPlateImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
+								</div>
 							</div>
 							<div className="flex gap-3">
 								<button type="button" onClick={() => setRegistrationStep("signup")} className="flex-1 px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">

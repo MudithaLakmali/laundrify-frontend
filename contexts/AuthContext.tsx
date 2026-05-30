@@ -12,7 +12,7 @@ type User = {
 
 type AuthContextType = {
 	user: User | null;
-	login: (userData: User, token: string, refreshToken?: string | null) => void;
+	login: (userData: User, token: string) => void;
 	logout: () => void;
 	isAuthenticated: boolean;
 };
@@ -40,14 +40,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 		}
 	}, []);
 
-	const login = (userData: User, token: string, refreshToken?: string | null) => {
+	const login = (userData: User, token: string) => {
 		setUser(userData);
 		if (typeof window !== "undefined") {
 			localStorage.setItem("laundrifyUser", JSON.stringify(userData));
 			localStorage.setItem("laundrifyToken", token);
-			if (refreshToken) {
-				localStorage.setItem("laundrifyRefreshToken", refreshToken);
-			}
 		}
 	};
 

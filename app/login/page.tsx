@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/navbar";
-import { API_BASE_URL, AuthResponse, parseAuthResponse, storeTokens } from "@/lib/auth";
+import { API_BASE_URL, AuthResponse, parseAuthResponse } from "@/lib/auth";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function Login() {
@@ -37,16 +37,18 @@ export default function Login() {
       console.log("[Login] /login response:", data);
       setStatus(data);
 
-      if (data.success && data.token && data.role && data.userId && data.name && data.email) {
+      if (data.success && data.token && data.role && data.userId) {
+        const fallbackName = data.name || data.email?.split("@")[0] || "User";
+        const fallbackEmail = data.email || email;
+
         login(
           {
             userId: data.userId,
-            email: data.email,
-            name: data.name,
+            email: fallbackEmail,
+            name: fallbackName,
             role: data.role,
           },
-          data.token,
-          data.refreshToken
+          data.token
         );
         const rolePath = data.role.toLowerCase();
         router.replace(`/${rolePath}/dashboard`);
