@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useContext } from "react";
 import { AuthContext } from "@/contexts/AuthContext";
+import { getDashboardPathByRole } from "@/lib/auth";
 
 export default function Navbar() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export default function Navbar() {
 
   const user = authContext?.user ?? null;
   const isAuthenticated = authContext?.isAuthenticated ?? false;
+  const isHydrated = authContext?.isHydrated ?? false;
   const logout = authContext?.logout ?? (() => {});
 
   const handleLogout = () => {
@@ -26,6 +28,9 @@ export default function Navbar() {
       <div className="flex items-center gap-4">
         {isAuthenticated && user ? (
           <>
+            <Link href={getDashboardPathByRole(user.role)} className="text-sm hover:underline">
+              Dashboard
+            </Link>
             <div className="flex items-center gap-2 text-sm">
               <span className="font-medium">{user.name}</span>
               <span className="text-gray-300">({user.role})</span>
@@ -37,7 +42,7 @@ export default function Navbar() {
               Logout
             </button>
           </>
-        ) : (
+        ) : isHydrated ? (
           <>
             <Link href="/login" className="hover:underline">
               Login
@@ -49,7 +54,7 @@ export default function Navbar() {
               Sign Up
             </Link>
           </>
-        )}
+        ) : null}
       </div>
     </nav>
   );

@@ -1,16 +1,9 @@
-export const API_BASE_URL = "http://localhost:8080/api/auth";
+import { AuthResponse, User } from "@/lib/types";
 
-export type AuthResponse = {
-	token: string | null;
-	refreshToken?: string | null;
-	message: string;
-	success: boolean;
-	userId: string | null;
-	email: string | null;
-	name?: string | null;
-	role: string | null;
-	expiresIn?: number;
-};
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8080";
+export const AUTH_BASE_URL = `${API_BASE}/api/auth`;
+export const AUTH_TOKEN_KEY = "laundrifyToken";
+export const AUTH_USER_KEY = "laundrifyUser";
 
 export const parseAuthResponse = async (res: Response): Promise<AuthResponse> => {
 	if (res.headers.get("content-type")?.includes("application/json")) {
@@ -41,14 +34,67 @@ export const parseAuthResponse = async (res: Response): Promise<AuthResponse> =>
 	};
 };
 
-export const storeTokens = (token: string) => {
-	if (typeof window !== "undefined") {
-		localStorage.setItem("laundrifyToken", token);
+export const toUserFromAuth = (auth: AuthResponse): User | null => {
+	if (!auth.userId || !auth.role) {
+		return null;
+	}
+
+	return {
+		userId: auth.userId,
+		email: auth.email || "",
+		name: auth.name || auth.email || "User",
+		role: auth.role,
+	};
+};
+
+export const storeSession = (user: User, token: string, refreshToken?: string | null) => {
+	if (typeof window === "undefined") {
+		return;
+	}
+
+	localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+	localStorage.setItem(AUTH_TOKEN_KEY, token);
+	if (refreshToken) {
+		localStorage.setItem("laundrifyRefreshToken", refreshToken);
 	}
 };
 
-export const clearTokens = () => {
-	if (typeof window !== "undefined") {
-		localStorage.removeItem("laundrifyToken");
+export const clearSession = () => {
+	if (typeof window === "undefined") {
+		return;
 	}
+
+	localStorage.removeItem(AUTH_USER_KEY);
+	localStorage.removeItem(AUTH_TOKEN_KEY);
+	localStorage.removeItem("laundrifyRefreshToken");
+};
+
+export const getStoredSession = (): { user: User | null; token: string | null } => {
+	if (typeof window === "undefined") {
+		return { user: null, token: null };
+	}
+
+	const token = localStorage.getItem(AUTH_TOKEN_KEY);
+	const rawUser = localStorage.getItem(AUTH_USER_KEY);
+
+	if (!token || !rawUser) {
+		return { user: null, token: null };
+	}
+
+	try {
+		const user = JSON.parse(rawUser) as User;
+		return { user, token };
+	} catch {
+		clearSession();
+		return { user: null, token: null };
+	}
+};
+
+export const getDashboardPathByRole = (role: string) => {
+	const normalized = role.toUpperCase();
+	if (normalized === "CUSTOMER") return "/customer/dashboard";
+	if (normalized === "DRIVER") return "/driver/dashboard";
+	if (normalized === "LAUNDRY") return "/laundry/dashboard";
+	if (normalized === "ADMIN") return "/admin/dashboard";
+	return "/";
 };

@@ -2,15 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/app/components/navbar";
-import { useAuth } from "@/contexts/AuthContext";
-import { useOrderApi, useProfileApi } from "@/lib/hooks";
+import { useOrderApi, useProfileApi, useRequireAuth } from "@/lib/hooks";
 import { Order, LaundryProfile } from "@/lib/types";
 import OrderCard from "./components/OrderCard";
 import LaundryCard from "./components/LaundryCard";
 import OrderDetailsModal from "./components/OrderDetailsModal";
 
 export default function CustomerDashboard() {
-  const { user } = useAuth();
+  const { user, isHydrated, isAuthorized } = useRequireAuth(["CUSTOMER"]);
   const { getCustomerOrders, createOrder, getOrder } = useOrderApi();
   const { getAllLaundries } = useProfileApi();
 
@@ -49,6 +48,17 @@ export default function CustomerDashboard() {
     load();
   }, [user?.userId]);
 
+  if (!isHydrated || !isAuthorized || !user) {
+    return (
+      <>
+        <Navbar />
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 pt-20">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#104a5f]" />
+        </div>
+      </>
+    );
+  }
+
   const handleOpenOrder = async (order: Order) => {
     // fetch latest order details
     try {
@@ -76,6 +86,7 @@ export default function CustomerDashboard() {
       }
 
       const req = {
+        userId: user.userId,
         laundryId,
         pickupAddress: user.name || "Customer pickup location",
         pickupDate: new Date(Date.now() + 60 * 60 * 1000).toISOString(),

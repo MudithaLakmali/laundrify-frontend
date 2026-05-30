@@ -3,8 +3,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/navbar";
-import { API_BASE_URL, AuthResponse, parseAuthResponse } from "@/lib/auth";
+import { AUTH_BASE_URL, getDashboardPathByRole, parseAuthResponse, toUserFromAuth } from "@/lib/auth";
 import { useAuth } from "@/contexts/AuthContext";
+import { AuthResponse } from "@/lib/types";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -12,14 +13,16 @@ export default function Login() {
   const [status, setStatus] = useState<AuthResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const { login, user, isAuthenticated } = useAuth();
+  const { login, user, isAuthenticated, isHydrated } = useAuth();
 
   useEffect(() => {
-    if (isAuthenticated && user?.role) {
-      const rolePath = user.role.toLowerCase();
-      router.replace(`/${rolePath}/dashboard`);
+    if (!isHydrated) {
+      return;
     }
-  }, [isAuthenticated, user, router]);
+    if (isAuthenticated && user?.role) {
+      router.replace(getDashboardPathByRole(user.role));
+    }
+  }, [isAuthenticated, isHydrated, user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,31 +30,22 @@ export default function Login() {
     setStatus(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/login`, {
+      const response = await fetch(`${AUTH_BASE_URL}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
       const data = await parseAuthResponse(response);
-      console.log("[Login] /login response:", data);
       setStatus(data);
 
       if (data.success && data.token && data.role && data.userId) {
-        const fallbackName = data.name || data.email?.split("@")[0] || "User";
-        const fallbackEmail = data.email || email;
-
-        login(
-          {
-            userId: data.userId,
-            email: fallbackEmail,
-            name: fallbackName,
-            role: data.role,
-          },
-          data.token
-        );
-        const rolePath = data.role.toLowerCase();
-        router.replace(`/${rolePath}/dashboard`);
+        const sessionUser = toUserFromAuth(data);
+        if (!sessionUser) {
+          throw new Error("Invalid login response: missing user details.");
+        }
+        login(sessionUser, data.token, data.refreshToken);
+        router.replace(getDashboardPathByRole(data.role));
       }
     } catch (error) {
       setStatus({

@@ -1,765 +1,821 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/navbar";
-import { API_BASE_URL, AuthResponse, parseAuthResponse } from "@/lib/auth";
+import {
+  AUTH_BASE_URL,
+  getDashboardPathByRole,
+  parseAuthResponse,
+  toUserFromAuth,
+} from "@/lib/auth";
 import { useAuth } from "@/contexts/AuthContext";
+import { AuthResponse, UserRole } from "@/lib/types";
 
-type DriverDetailsData = {
-	licenseNumber: string;
-	licenseExpiryDate: string;
-	vehicleType: string;
-	vehicleModel: string;
-	vehicleNumber: string;
-	phoneNumber: string;
-	address: string;
-	selfieImage: File | null;
-	vehicleNumberPlateImage: File | null;
+type SignupRole = UserRole | null;
+
+type CustomerForm = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phoneNumber: string;
+  address: string;
+  city: string;
+  district: string;
+  postalCode: string;
+  province: string;
 };
 
-type LaundryDetailsData = {
-	laundryName: string;
-	location: string;
-	contactNumber: string;
-	alternateContactNumber: string;
-	contactEmail: string;
-	website: string;
-	description: string;
-	openingHours: string;
-	closingHours: string;
-	servicesOffered: string;
-	logo: File | null;
-	shopImage: File | null;
-	additionalImage1: File | null;
-	additionalImage2: File | null;
+type DriverForm = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phoneNumber: string;
+  address: string;
+  city: string;
+  district: string;
+  postalCode: string;
+  province: string;
+  zipCode: string;
+  licenseNumber: string;
+  licenseExpiryDate: string;
+  vehicleType: string;
+  vehicleModel: string;
+  vehicleNumber: string;
+  vehicleRegistrationNumber: string;
+  vehicleInsuranceNumber: string;
+  selfieImage: File | null;
+  vehicleNumberPlateImage: File | null;
 };
+
+type LaundryForm = {
+  email: string;
+  password: string;
+  confirmPassword: string;
+  laundryName: string;
+  businessRegistrationNumber: string;
+  taxId: string;
+  description: string;
+  selectedServices: string[];
+  otherServices: string;
+  weekdayOpeningHours: string;
+  weekdayClosingHours: string;
+  weekendOpeningHours: string;
+  weekendClosingHours: string;
+  ownerFirstName: string;
+  ownerLastName: string;
+  ownerContactNumber: string;
+  ownerEmail: string;
+  address: string;
+  city: string;
+  district: string;
+  postalCode: string;
+  province: string;
+  contactNumber: string;
+  alternateContactNumber: string;
+  website: string;
+  logo: File | null;
+  shopImage: File | null;
+  additionalImage1: File | null;
+  additionalImage2: File | null;
+};
+
+const initialCustomerForm: CustomerForm = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  phoneNumber: "",
+  address: "",
+  city: "",
+  district: "",
+  postalCode: "",
+  province: "",
+};
+
+const initialDriverForm: DriverForm = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  phoneNumber: "",
+  address: "",
+  city: "",
+  district: "",
+  postalCode: "",
+  province: "",
+  zipCode: "",
+  licenseNumber: "",
+  licenseExpiryDate: "",
+  vehicleType: "",
+  vehicleModel: "",
+  vehicleNumber: "",
+  vehicleRegistrationNumber: "",
+  vehicleInsuranceNumber: "",
+  selfieImage: null,
+  vehicleNumberPlateImage: null,
+};
+
+const initialLaundryForm: LaundryForm = {
+  email: "",
+  password: "",
+  confirmPassword: "",
+  laundryName: "",
+  businessRegistrationNumber: "",
+  taxId: "",
+  description: "",
+  selectedServices: [],
+  otherServices: "",
+  weekdayOpeningHours: "",
+  weekdayClosingHours: "",
+  weekendOpeningHours: "",
+  weekendClosingHours: "",
+  ownerFirstName: "",
+  ownerLastName: "",
+  ownerContactNumber: "",
+  ownerEmail: "",
+  address: "",
+  city: "",
+  district: "",
+  postalCode: "",
+  province: "",
+  contactNumber: "",
+  alternateContactNumber: "",
+  website: "",
+  logo: null,
+  shopImage: null,
+  additionalImage1: null,
+  additionalImage2: null,
+};
+
+const DISTRICTS_BY_PROVINCE: Record<string, string[]> = {
+  Western: ["Colombo", "Gampaha", "Kalutara"],
+  Central: ["Kandy", "Matale", "Nuwara Eliya"],
+  Southern: ["Galle", "Matara", "Hambantota"],
+  Northern: ["Jaffna", "Kilinochchi", "Mannar", "Mullaitivu", "Vavuniya"],
+  Eastern: ["Trincomalee", "Batticaloa", "Ampara"],
+  NorthWestern: ["Kurunegala", "Puttalam"],
+  NorthCentral: ["Anuradhapura", "Polonnaruwa"],
+  Uva: ["Badulla", "Monaragala"],
+  Sabaragamuwa: ["Ratnapura", "Kegalle"],
+};
+
+const CITIES_BY_DISTRICT: Record<string, string[]> = {
+  Colombo: ["Colombo", "Maharagama", "Kotte", "Moratuwa"],
+  Gampaha: ["Negombo", "Gampaha", "Wattala", "Ja-Ela"],
+  Kalutara: ["Kalutara", "Panadura", "Beruwala"],
+  Kandy: ["Kandy", "Peradeniya", "Katugastota"],
+  Matale: ["Matale", "Dambulla"],
+  "Nuwara Eliya": ["Nuwara Eliya", "Hatton"],
+  Galle: ["Galle", "Ambalangoda", "Hikkaduwa"],
+  Matara: ["Matara", "Weligama"],
+  Hambantota: ["Hambantota", "Tangalle"],
+  Jaffna: ["Jaffna", "Nallur"],
+  Kilinochchi: ["Kilinochchi", "Pallai"],
+  Mannar: ["Mannar", "Madhu"],
+  Mullaitivu: ["Mullaitivu", "Puthukkudiyiruppu"],
+  Vavuniya: ["Vavuniya", "Nedunkeni"],
+  Trincomalee: ["Trincomalee", "Kinniya"],
+  Batticaloa: ["Batticaloa", "Kattankudy"],
+  Ampara: ["Ampara", "Kalmunai"],
+  Kurunegala: ["Kurunegala", "Kuliyapitiya"],
+  Puttalam: ["Puttalam", "Chilaw"],
+  Anuradhapura: ["Anuradhapura", "Kekirawa"],
+  Polonnaruwa: ["Polonnaruwa", "Kaduruwela"],
+  Badulla: ["Badulla", "Bandarawela", "Ella"],
+  Monaragala: ["Monaragala", "Wellawaya"],
+  Ratnapura: ["Ratnapura", "Embilipitiya"],
+  Kegalle: ["Kegalle", "Mawanella"],
+};
+
+const LAUNDRY_SERVICE_OPTIONS = [
+  "Wash and Fold",
+  "Dry Cleaning",
+  "Ironing",
+  "Steam Pressing",
+  "Curtain Cleaning",
+  "Carpet Cleaning",
+  "Shoe Cleaning",
+  "Leather Care",
+  "Express Same Day Service",
+  "Pickup and Delivery",
+];
 
 export default function Signup() {
-	const [name, setName] = useState("");
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
-	const [confirmPassword, setConfirmPassword] = useState("");
-	const [role, setRole] = useState("customer");
-	const [status, setStatus] = useState<AuthResponse | null>(null);
-	const [loading, setLoading] = useState(false);
-	const [registrationStep, setRegistrationStep] = useState<"signup" | "driver-details" | "laundry-details">("signup");
-	const [driverDetails, setDriverDetails] = useState<DriverDetailsData>({
-		licenseNumber: "",
-		licenseExpiryDate: "",
-		vehicleType: "",
-		vehicleModel: "",
-		vehicleNumber: "",
-		phoneNumber: "",
-		address: "",
-		selfieImage: null,
-		vehicleNumberPlateImage: null,
-	});
+  const [role, setRole] = useState<SignupRole>(null);
+  const [status, setStatus] = useState<AuthResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [customerForm, setCustomerForm] = useState<CustomerForm>(initialCustomerForm);
+  const [driverForm, setDriverForm] = useState<DriverForm>(initialDriverForm);
+  const [laundryForm, setLaundryForm] = useState<LaundryForm>(initialLaundryForm);
 
-	const [laundryDetails, setLaundryDetails] = useState<LaundryDetailsData>({
-		laundryName: "",
-		location: "",
-		contactNumber: "",
-		alternateContactNumber: "",
-		contactEmail: "",
-		website: "",
-		description: "",
-		openingHours: "",
-		closingHours: "",
-		servicesOffered: "",
-		logo: null,
-		shopImage: null,
-		additionalImage1: null,
-		additionalImage2: null,
-	});
+  const router = useRouter();
+  const { login, user, isAuthenticated, isHydrated } = useAuth();
 
-	const router = useRouter();
-	const { login, user, isAuthenticated } = useAuth();
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (isAuthenticated && user?.role) {
+      router.replace(getDashboardPathByRole(user.role));
+    }
+  }, [isHydrated, isAuthenticated, user, router]);
 
-	useEffect(() => {
-		if (isAuthenticated && user?.role) {
-			const rolePath = user.role.toLowerCase();
-			router.replace(`/${rolePath}/dashboard`);
-		}
-	}, [isAuthenticated, user, router]);
+  const roleTitle = useMemo(() => {
+    if (role === "CUSTOMER") return "Customer Registration";
+    if (role === "DRIVER") return "Driver Registration";
+    if (role === "LAUNDRY") return "Laundry Registration";
+    return "";
+  }, [role]);
 
-	const handleDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-		const { name, value } = e.target;
-		setDriverDetails((prev) => ({ ...prev, [name]: value }));
-	};
+  const onCustomerChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setCustomerForm((prev) => ({ ...prev, [name]: value }));
+  };
 
-	const handleDriverFileChange =
-		(field: "selfieImage" | "vehicleNumberPlateImage") =>
-		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0] ?? null;
-			setDriverDetails((prev) => ({ ...prev, [field]: file }));
-		};
+  const onDriverChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setDriverForm((prev) => ({ ...prev, [name]: value }));
+  };
 
-	const handleLaundryDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-		const { name, value } = e.target;
-		setLaundryDetails((prev) => ({ ...prev, [name]: value }));
-	};
+  const onLaundryChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setLaundryForm((prev) => ({ ...prev, [name]: value }));
+  };
 
-	const handleLaundryFileChange =
-		(field: "logo" | "shopImage" | "additionalImage1" | "additionalImage2") =>
-		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0] ?? null;
-			setLaundryDetails((prev) => ({ ...prev, [field]: file }));
-		};
+  const onLaundryProvinceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const province = e.target.value;
+    setLaundryForm((prev) => ({
+      ...prev,
+      province,
+      district: "",
+      city: "",
+    }));
+  };
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		if (password !== confirmPassword) {
-			setStatus({
-				success: false,
-				message: "Passwords do not match",
-				token: null,
-				refreshToken: null,
-				userId: null,
-				email: null,
-				name: null,
-				role: null,
-			});
-			return;
-		}
+  const onLaundryDistrictChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const district = e.target.value;
+    setLaundryForm((prev) => ({
+      ...prev,
+      district,
+      city: "",
+    }));
+  };
 
-		setLoading(true);
-		setStatus(null);
+  const onLaundryServiceToggle = (service: string) => {
+    setLaundryForm((prev) => {
+      const exists = prev.selectedServices.includes(service);
+      return {
+        ...prev,
+        selectedServices: exists
+          ? prev.selectedServices.filter((s) => s !== service)
+          : [...prev.selectedServices, service],
+      };
+    });
+  };
 
-		try {
-			if (role === "driver") {
-				setRegistrationStep("driver-details");
-				setStatus({
-					success: true,
-					message: "Step 1 complete. Please provide driver details.",
-					token: null,
-					refreshToken: null,
-					userId: null,
-					email,
-					name,
-					role: "DRIVER",
-				});
-				return;
-			}
+  const onDriverFileChange =
+    (field: "selfieImage" | "vehicleNumberPlateImage") =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0] ?? null;
+      setDriverForm((prev) => ({ ...prev, [field]: file }));
+    };
 
-			if (role === "laundry") {
-				setRegistrationStep("laundry-details");
-				setStatus({
-					success: true,
-					message: "Step 1 complete. Please provide laundry details.",
-					token: null,
-					refreshToken: null,
-					userId: null,
-					email,
-					name,
-					role: "LAUNDRY",
-				});
-				return;
-			}
+  const onLaundryFileChange =
+    (field: "logo" | "shopImage" | "additionalImage1" | "additionalImage2") =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0] ?? null;
+      setLaundryForm((prev) => ({ ...prev, [field]: file }));
+    };
 
-			const [firstName, ...lastParts] = name.trim().split(" ");
-			const lastName = lastParts.join(" ") || "User";
+  const completeAuth = (payload: AuthResponse) => {
+    if (!(payload.success && payload.token && payload.role)) {
+      return;
+    }
 
-			const response = await fetch(`${API_BASE_URL}/signup/customer`, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					firstName: firstName || "Customer",
-					lastName,
-					email,
-					password,
-					phoneNumber: "+94000000000",
-					address: "Address not provided",
-					city: "Colombo",
-					district: "Colombo",
-					postalCode: "00000",
-					province: "Western",
-				}),
-			});
+    const sessionUser = toUserFromAuth(payload);
+    if (!sessionUser) {
+      throw new Error("Registration succeeded but session user data is incomplete.");
+    }
 
-			const data = await parseAuthResponse(response);
-			console.log("[Signup] /signup/customer response:", data);
-			setStatus(data);
+    login(sessionUser, payload.token, payload.refreshToken);
+    router.replace(getDashboardPathByRole(payload.role));
+  };
 
-			if (data.success && data.userId && data.token && data.role) {
-				login(
-					{
-						userId: data.userId,
-						email: data.email || email,
-						name: data.name || name,
-						role: data.role,
-					},
-					data.token
-				);
-				router.replace(`/${role}/dashboard`);
-			}
-		} catch (error) {
-			setStatus({
-				token: null,
-				refreshToken: null,
-				message: error instanceof Error ? error.message : "Unexpected error",
-				success: false,
-				userId: null,
-				email: null,
-				name: null,
-				role: null,
-			});
-		} finally {
-			setLoading(false);
-		}
-	};
+  const submitCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
 
-	const handleCompleteDriverRegistration = async (e: React.FormEvent) => {
-		e.preventDefault();
+    if (customerForm.password !== customerForm.confirmPassword) {
+      setStatus({
+        success: false,
+        message: "Passwords do not match",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-		setLoading(true);
+    setLoading(true);
+    try {
+      const response = await fetch(`${AUTH_BASE_URL}/signup/customer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(customerForm),
+      });
 
-		try {
-			const [firstName, ...lastParts] = name.trim().split(" ");
-			const lastName = lastParts.join(" ") || "Driver";
+      const data = await parseAuthResponse(response);
+      setStatus(data);
+      completeAuth(data);
+    } catch (error) {
+      setStatus({
+        success: false,
+        message: error instanceof Error ? error.message : "Unexpected error",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-			const formData = new FormData();
-			formData.append(
-				"data",
-				new Blob(
-					[
-						JSON.stringify({
-							firstName: firstName || "Driver",
-							lastName,
-							email,
-							password,
-							confirmPassword,
-							phoneNumber: driverDetails.phoneNumber,
-							address: driverDetails.address,
-							city: "Colombo",
-							district: "Colombo",
-							postalCode: "00000",
-							province: "Western",
-							licenseNumber: driverDetails.licenseNumber,
-							licenseExpiryDate: driverDetails.licenseExpiryDate,
-							vehicleType: driverDetails.vehicleType,
-							vehicleModel: driverDetails.vehicleModel,
-							vehicleNumber: driverDetails.vehicleNumber,
-						}),
-					],
-					{ type: "application/json" }
-				)
-			);
+  const submitDriver = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
 
-			if (!driverDetails.selfieImage || !driverDetails.vehicleNumberPlateImage) {
-				throw new Error("Please upload selfie image and vehicle number plate image.");
-			}
+    if (driverForm.password !== driverForm.confirmPassword) {
+      setStatus({
+        success: false,
+        message: "Passwords do not match",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-			formData.append("selfieImage", driverDetails.selfieImage);
-			formData.append("vehicleNumberPlateImage", driverDetails.vehicleNumberPlateImage);
+    if (!driverForm.selfieImage || !driverForm.vehicleNumberPlateImage) {
+      setStatus({
+        success: false,
+        message: "Selfie image and vehicle number plate image are required",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-			const res = await fetch(`${API_BASE_URL}/signup/driver`, {
-				method: "POST",
-				body: formData,
-			});
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append(
+        "data",
+        new Blob(
+          [
+            JSON.stringify({
+              email: driverForm.email,
+              password: driverForm.password,
+              confirmPassword: driverForm.confirmPassword,
+              firstName: driverForm.firstName,
+              lastName: driverForm.lastName,
+              phoneNumber: driverForm.phoneNumber,
+              licenseNumber: driverForm.licenseNumber,
+              licenseExpiryDate: driverForm.licenseExpiryDate,
+              vehicleType: driverForm.vehicleType,
+              vehicleModel: driverForm.vehicleModel,
+              vehicleNumber: driverForm.vehicleNumber,
+              vehicleRegistrationNumber: driverForm.vehicleRegistrationNumber,
+              vehicleInsuranceNumber: driverForm.vehicleInsuranceNumber,
+              address: driverForm.address,
+              city: driverForm.city,
+              district: driverForm.district,
+              postalCode: driverForm.postalCode,
+              province: driverForm.province,
+              zipCode: driverForm.zipCode,
+            }),
+          ],
+          { type: "application/json" }
+        )
+      );
 
-			const payload = await parseAuthResponse(res);
-			console.log("[Signup] complete-driver-registration response:", payload);
-			setStatus(payload);
+      formData.append("selfieImage", driverForm.selfieImage);
+      formData.append("vehicleNumberPlateImage", driverForm.vehicleNumberPlateImage);
 
-			if (payload.success) {
-				alert("Driver registration completed successfully! Please login to continue.");
-				router.push("/login");
-			}
-		} catch (err) {
-			const message = err instanceof Error ? err.message : "Unexpected error";
-			setStatus({
-				success: false,
-				message,
-				token: null,
-				refreshToken: null,
-				userId: null,
-				email: null,
-				name: null,
-				role: null,
-			});
-		} finally {
-			setLoading(false);
-		}
-	};
+      const response = await fetch(`${AUTH_BASE_URL}/signup/driver`, {
+        method: "POST",
+        body: formData,
+      });
 
-	const handleCompleteLaundryRegistration = async (e: React.FormEvent) => {
-		e.preventDefault();
+      const data = await parseAuthResponse(response);
+      setStatus(data);
+      completeAuth(data);
+    } catch (error) {
+      setStatus({
+        success: false,
+        message: error instanceof Error ? error.message : "Unexpected error",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-		setLoading(true);
+  const submitLaundry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
 
-		try {
-			const [ownerFirstName, ...ownerLastParts] = name.trim().split(" ");
-			const ownerLastName = ownerLastParts.join(" ") || "Owner";
+    if (laundryForm.password !== laundryForm.confirmPassword) {
+      setStatus({
+        success: false,
+        message: "Passwords do not match",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-			const formData = new FormData();
-			formData.append(
-				"data",
-				new Blob(
-					[
-						JSON.stringify({
-							email,
-							password,
-							confirmPassword,
-							laundryName: laundryDetails.laundryName,
-							businessRegistrationNumber: "BRN-PLACEHOLDER",
-							taxId: "TAX-PLACEHOLDER",
-							description: laundryDetails.description,
-							openingHours: laundryDetails.openingHours,
-							closingHours: laundryDetails.closingHours,
-							servicesOffered: laundryDetails.servicesOffered,
-							ownerFirstName: ownerFirstName || "Owner",
-							ownerLastName,
-							ownerEmail: email,
-							address: laundryDetails.location,
-							city: "Colombo",
-							district: "Colombo",
-							postalCode: "00000",
-							province: "Western",
-							contactNumber: laundryDetails.contactNumber,
-						}),
-					],
-					{ type: "application/json" }
-				)
-			);
+    if (!laundryForm.logo || !laundryForm.shopImage) {
+      setStatus({
+        success: false,
+        message: "Logo and shop image are required",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-			if (laundryDetails.logo) formData.append("logo", laundryDetails.logo);
-			if (laundryDetails.shopImage) formData.append("shopImage", laundryDetails.shopImage);
-			if (laundryDetails.additionalImage1) formData.append("additionalImage1", laundryDetails.additionalImage1);
-			if (laundryDetails.additionalImage2) formData.append("additionalImage2", laundryDetails.additionalImage2);
+    if (!laundryForm.weekdayOpeningHours || !laundryForm.weekdayClosingHours || !laundryForm.weekendOpeningHours || !laundryForm.weekendClosingHours) {
+      setStatus({
+        success: false,
+        message: "Please provide both weekday and weekend opening/closing hours",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-			const res = await fetch(`${API_BASE_URL}/signup/laundry`, {
-				method: "POST",
-				body: formData,
-			});
+    const parsedOtherServices = laundryForm.otherServices
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const services = [...laundryForm.selectedServices, ...parsedOtherServices];
 
-			const payload = await parseAuthResponse(res);
-			console.log("[Signup] complete-laundry-registration response:", payload);
-			setStatus(payload);
+    if (services.length === 0) {
+      setStatus({
+        success: false,
+        message: "Please select at least one laundry service",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+      return;
+    }
 
-			if (payload.success) {
-				alert("Laundry registration completed successfully! Please login to continue.");
-				router.push("/login");
-			}
-		} catch (err) {
-			const message = err instanceof Error ? err.message : "Unexpected error";
-			setStatus({
-				success: false,
-				message,
-				token: null,
-				refreshToken: null,
-				userId: null,
-				email: null,
-				name: null,
-				role: null,
-			});
-		} finally {
-			setLoading(false);
-		}
-	};
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append(
+        "data",
+        new Blob(
+          [
+            JSON.stringify({
+              email: laundryForm.email,
+              password: laundryForm.password,
+              confirmPassword: laundryForm.confirmPassword,
+              laundryName: laundryForm.laundryName,
+              businessRegistrationNumber: laundryForm.businessRegistrationNumber,
+              taxId: laundryForm.taxId,
+              description: laundryForm.description,
+              servicesOffered: services.join(", "),
+              openingHours: `Weekday ${laundryForm.weekdayOpeningHours} - ${laundryForm.weekdayClosingHours}`,
+              closingHours: `Weekend ${laundryForm.weekendOpeningHours} - ${laundryForm.weekendClosingHours}`,
+              ownerFirstName: laundryForm.ownerFirstName,
+              ownerLastName: laundryForm.ownerLastName,
+              ownerContactNumber: laundryForm.ownerContactNumber,
+              ownerEmail: laundryForm.ownerEmail,
+              address: laundryForm.address,
+              city: laundryForm.city,
+              district: laundryForm.district,
+              postalCode: laundryForm.postalCode,
+              province: laundryForm.province,
+              contactNumber: laundryForm.contactNumber,
+              alternateContactNumber: laundryForm.alternateContactNumber,
+              website: laundryForm.website,
+            }),
+          ],
+          { type: "application/json" }
+        )
+      );
 
-	return (
-		<>
-			<Navbar />
-			<main className="min-h-screen flex items-center justify-center bg-[#B1CBC9] text-[#102D1F] py-20">
-				{registrationStep === "signup" ? (
-					<div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
-						<h1 className="text-3xl font-bold mb-6 text-center font-[Changa_One]">Sign Up</h1>
-						<form onSubmit={handleSubmit} className="space-y-4">
-							<div>
-								<label htmlFor="name" className="block text-sm font-medium mb-1">Name</label>
-								<input
-									type="text"
-									id="name"
-									value={name}
-									onChange={(e) => setName(e.target.value)}
-									required
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
-								/>
-							</div>
-							<div>
-								<label htmlFor="email" className="block text-sm font-medium mb-1">Email</label>
-								<input
-									type="email"
-									id="email"
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
-									required
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
-								/>
-							</div>
-							<div>
-								<label htmlFor="password" className="block text-sm font-medium mb-1">Password</label>
-								<input
-									type="password"
-									id="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
-									required
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
-								/>
-							</div>
-							<div>
-								<label htmlFor="confirmPassword" className="block text-sm font-medium mb-1">Confirm Password</label>
-								<input
-									type="password"
-									id="confirmPassword"
-									value={confirmPassword}
-									onChange={(e) => setConfirmPassword(e.target.value)}
-									required
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]"
-								/>
-							</div>
-							<div>
-								<label className="block text-sm font-medium mb-3">I want to sign up as</label>
-								<div className="grid grid-cols-3 gap-3">
-									<button
-										type="button"
-										onClick={() => setRole("customer")}
-										className={`p-4 rounded-lg border-2 transition-all ${
-											role === "customer"
-												? "border-[#102D1F] bg-[#102D1F] text-white shadow-lg"
-												: "border-gray-300 bg-white text-gray-700 hover:border-[#102D1F] hover:bg-gray-50"
-										}`}
-									>
-										<div className="flex flex-col items-center space-y-2">
-											<svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-											</svg>
-											<span className="text-sm font-medium">Customer</span>
-										</div>
-									</button>
-									<button
-										type="button"
-										onClick={() => setRole("driver")}
-										className={`p-4 rounded-lg border-2 transition-all ${
-											role === "driver"
-												? "border-[#102D1F] bg-[#102D1F] text-white shadow-lg"
-												: "border-gray-300 bg-white text-gray-700 hover:border-[#102D1F] hover:bg-gray-50"
-										}`}
-									>
-										<div className="flex flex-col items-center space-y-2">
-											<svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-											</svg>
-											<span className="text-sm font-medium">Driver</span>
-										</div>
-									</button>
-									<button
-										type="button"
-										onClick={() => setRole("laundry")}
-										className={`p-4 rounded-lg border-2 transition-all ${
-											role === "laundry"
-												? "border-[#102D1F] bg-[#102D1F] text-white shadow-lg"
-												: "border-gray-300 bg-white text-gray-700 hover:border-[#102D1F] hover:bg-gray-50"
-										}`}
-									>
-										<div className="flex flex-col items-center space-y-2">
-											<svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-											</svg>
-											<span className="text-sm font-medium">Laundry</span>
-										</div>
-									</button>
-								</div>
-							</div>
-							<button
-								type="submit"
-								className="w-full px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 transition disabled:opacity-70"
-								disabled={loading}
-							>
-								{loading ? "Signing Up..." : "Sign Up"}
-							</button>
-						</form>
-						<p className="mt-4 text-center text-sm">
-							Already have an account? <a href="/login" className="text-[#143F62] hover:underline">Login</a>
-						</p>
-						{status && (
-							<div className={`mt-4 text-sm ${status.success ? "text-green-700" : "text-red-700"}`}>
-								<p className="font-semibold">{status.message}</p>
-							</div>
-						)}
-					</div>
-				) : registrationStep === "driver-details" ? (
-					<div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-2xl">
-						<h1 className="text-2xl font-bold mb-4 font-[Changa_One]">Complete Driver Registration - Step 2</h1>
-						<p className="text-sm text-gray-600 mb-6">Please provide additional details to complete your driver profile.</p>
-						<form onSubmit={handleCompleteDriverRegistration} className="space-y-4">
-							<div className="grid md:grid-cols-2 gap-4">
-								<div>
-									<label className="block text-sm font-medium mb-1">License Number *</label>
-									<input name="licenseNumber" value={driverDetails.licenseNumber} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Phone Number *</label>
-									<input name="phoneNumber" type="tel" value={driverDetails.phoneNumber} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">License Expiry Date *</label>
-									<input name="licenseExpiryDate" type="date" value={driverDetails.licenseExpiryDate} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Vehicle Type *</label>
-									<select name="vehicleType" value={driverDetails.vehicleType} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required>
-										<option value="">Select Type</option>
-										<option value="bike">Bike</option>
-										<option value="car">Car</option>
-										<option value="van">Van</option>
-										<option value="truck">Truck</option>
-									</select>
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Vehicle Model *</label>
-									<input name="vehicleModel" value={driverDetails.vehicleModel} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Vehicle Number *</label>
-									<input name="vehicleNumber" value={driverDetails.vehicleNumber} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" required />
-								</div>
-							</div>
-							<div>
-								<label className="block text-sm font-medium mb-1">Address *</label>
-								<textarea name="address" value={driverDetails.address} onChange={handleDetailsChange} className="w-full px-3 py-2 border rounded-md" rows={3} required />
-							</div>
-							<div className="grid md:grid-cols-2 gap-4">
-								<div>
-									<label className="block text-sm font-medium mb-1">Selfie Image *</label>
-									<input type="file" accept="image/*" onChange={handleDriverFileChange("selfieImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Vehicle Number Plate Image *</label>
-									<input type="file" accept="image/*" onChange={handleDriverFileChange("vehicleNumberPlateImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
-								</div>
-							</div>
-							<div className="flex gap-3">
-								<button type="button" onClick={() => setRegistrationStep("signup")} className="flex-1 px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">
-									Back
-								</button>
-								<button type="submit" className="flex-1 px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 disabled:opacity-70" disabled={loading}>
-									{loading ? "Completing..." : "Complete Registration"}
-								</button>
-							</div>
-						</form>
-						{status && (
-							<div className={`mt-4 text-sm ${status.success ? "text-green-700" : "text-red-700"}`}>
-								<p className="font-semibold">{status.message}</p>
-							</div>
-						)}
-					</div>
-				) : registrationStep === "laundry-details" ? (
-					<div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-4xl">
-						<h1 className="text-2xl font-bold mb-4 font-[Changa_One]">Complete Laundry Registration - Step 2</h1>
-						<p className="text-sm text-gray-600 mb-6">Please provide your laundry business details to complete registration.</p>
-						<form onSubmit={handleCompleteLaundryRegistration} className="space-y-6">
-							{/* Basic Information */}
-							<div className="space-y-4">
-								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Business Information</h2>
-								<div className="grid md:grid-cols-2 gap-4">
-									<div>
-										<label className="block text-sm font-medium mb-1">Laundry Name *</label>
-										<input 
-											name="laundryName" 
-											value={laundryDetails.laundryName} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Location *</label>
-										<input 
-											name="location" 
-											value={laundryDetails.location} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-									</div>
-								</div>
-								<div>
-									<label className="block text-sm font-medium mb-1">Description *</label>
-									<textarea 
-										name="description" 
-										value={laundryDetails.description} 
-										onChange={handleLaundryDetailsChange} 
-										className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-										rows={3} 
-										placeholder="Describe your laundry services..."
-										required 
-									/>
-								</div>
-							</div>
+      formData.append("logo", laundryForm.logo);
+      formData.append("shopImage", laundryForm.shopImage);
+      if (laundryForm.additionalImage1) formData.append("additionalImage1", laundryForm.additionalImage1);
+      if (laundryForm.additionalImage2) formData.append("additionalImage2", laundryForm.additionalImage2);
 
-							{/* Contact Information */}
-							<div className="space-y-4">
-								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Contact Information</h2>
-								<div className="grid md:grid-cols-2 gap-4">
-									<div>
-										<label className="block text-sm font-medium mb-1">Primary Contact Number *</label>
-										<input 
-											name="contactNumber" 
-											type="tel" 
-											value={laundryDetails.contactNumber} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Alternate Contact Number</label>
-										<input 
-											name="alternateContactNumber" 
-											type="tel" 
-											value={laundryDetails.alternateContactNumber} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-										/>
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Contact Email *</label>
-										<input 
-											name="contactEmail" 
-											type="email" 
-											value={laundryDetails.contactEmail} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Website</label>
-										<input 
-											name="website" 
-											type="url" 
-											value={laundryDetails.website} 
-											onChange={handleLaundryDetailsChange} 
-											placeholder="https://example.com"
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-										/>
-									</div>
-								</div>
-							</div>
+      const response = await fetch(`${AUTH_BASE_URL}/signup/laundry`, {
+        method: "POST",
+        body: formData,
+      });
 
-							{/* Operating Hours */}
-							<div className="space-y-4">
-								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Operating Hours</h2>
-								<div className="grid md:grid-cols-2 gap-4">
-									<div>
-										<label className="block text-sm font-medium mb-1">Opening Time *</label>
-										<input 
-											name="openingHours" 
-											type="time" 
-											value={laundryDetails.openingHours} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Closing Time *</label>
-										<input 
-											name="closingHours" 
-											type="time" 
-											value={laundryDetails.closingHours} 
-											onChange={handleLaundryDetailsChange} 
-											className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-									</div>
-								</div>
-							</div>
+      const data = await parseAuthResponse(response);
+      setStatus(data);
+      completeAuth(data);
+    } catch (error) {
+      setStatus({
+        success: false,
+        message: error instanceof Error ? error.message : "Unexpected error",
+        token: null,
+        refreshToken: null,
+        userId: null,
+        email: null,
+        name: null,
+        role: null,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-							{/* Services */}
-							<div className="space-y-4">
-								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Services Offered</h2>
-								<div>
-									<label className="block text-sm font-medium mb-1">Services *</label>
-									<textarea 
-										name="servicesOffered" 
-										value={laundryDetails.servicesOffered} 
-										onChange={handleLaundryDetailsChange} 
-										className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-										rows={3} 
-										placeholder="e.g., Dry cleaning, Wash & fold, Ironing, Express service..."
-										required 
-									/>
-								</div>
-							</div>
+  const roleCard = (targetRole: UserRole, title: string, subtitle: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        setRole(targetRole);
+        setStatus(null);
+      }}
+      className={`text-left rounded-xl border-2 p-5 transition hover:shadow-lg ${
+        role === targetRole
+          ? "border-[#102D1F] bg-[#102D1F] text-white"
+          : "border-gray-300 bg-white text-[#102D1F]"
+      }`}
+    >
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <p className={`text-sm mt-1 ${role === targetRole ? "text-gray-100" : "text-gray-600"}`}>
+        {subtitle}
+      </p>
+    </button>
+  );
 
-							{/* Images */}
-							<div className="space-y-4">
-								<h2 className="text-lg font-semibold text-[#102D1F] border-b pb-2">Images</h2>
-								<div className="grid md:grid-cols-2 gap-4">
-									<div>
-										<label className="block text-sm font-medium mb-1">Business Logo *</label>
-										<input 
-											type="file" 
-											accept="image/*" 
-											onChange={handleLaundryFileChange("logo")} 
-											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-										{laundryDetails.logo && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.logo.name}</p>}
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Shop/Building Image *</label>
-										<input 
-											type="file" 
-											accept="image/*" 
-											onChange={handleLaundryFileChange("shopImage")} 
-											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-											required 
-										/>
-										{laundryDetails.shopImage && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.shopImage.name}</p>}
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Additional Image 1</label>
-										<input 
-											type="file" 
-											accept="image/*" 
-											onChange={handleLaundryFileChange("additionalImage1")} 
-											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-										/>
-										{laundryDetails.additionalImage1 && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.additionalImage1.name}</p>}
-									</div>
-									<div>
-										<label className="block text-sm font-medium mb-1">Additional Image 2</label>
-										<input 
-											type="file" 
-											accept="image/*" 
-											onChange={handleLaundryFileChange("additionalImage2")} 
-											className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#102D1F]" 
-										/>
-										{laundryDetails.additionalImage2 && <p className="text-xs text-green-600 mt-1">✓ {laundryDetails.additionalImage2.name}</p>}
-									</div>
-								</div>
-							</div>
+  const provinceOptions = Object.keys(DISTRICTS_BY_PROVINCE);
+  const districtOptions = laundryForm.province ? DISTRICTS_BY_PROVINCE[laundryForm.province] || [] : [];
+  const cityOptions = laundryForm.district ? CITIES_BY_DISTRICT[laundryForm.district] || [] : [];
 
-							<div className="flex gap-3">
-								<button 
-									type="button" 
-									onClick={() => setRegistrationStep("signup")} 
-									className="flex-1 px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition"
-								>
-									Back
-								</button>
-								<button 
-									type="submit" 
-									className="flex-1 px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 transition disabled:opacity-70" 
-									disabled={loading}
-								>
-									{loading ? "Completing..." : "Complete Registration"}
-								</button>
-							</div>
-						</form>
-						{status && (
-							<div className={`mt-4 text-sm ${status.success ? "text-green-700" : "text-red-700"}`}>
-								<p className="font-semibold">{status.message}</p>
-							</div>
-						)}
-					</div>
-				) : null}
-			</main>
-		</>
-	);
+  return (
+    <>
+      <Navbar />
+      <main className="min-h-screen bg-[#B1CBC9] text-[#102D1F] py-24 px-4">
+        <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6 md:p-8">
+          <h1 className="text-3xl font-bold font-[Changa_One] mb-2">Sign Up</h1>
+          <p className="text-sm text-gray-600 mb-6">Step 1: Why are you signing up?</p>
+
+          <div className="grid md:grid-cols-3 gap-4 mb-8">
+            {roleCard("CUSTOMER", "Customer", "Book laundry pickups and deliveries")}
+            {roleCard("DRIVER", "Driver", "Accept and deliver laundry orders")}
+            {roleCard("LAUNDRY", "Laundry", "Manage laundry operations and orders")}
+          </div>
+
+          {role && (
+            <div className="border-t pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-semibold">{roleTitle}</h2>
+                <button
+                  type="button"
+                  onClick={() => setRole(null)}
+                  className="text-sm text-[#143F62] hover:underline"
+                >
+                  Change role
+                </button>
+              </div>
+
+              {role === "CUSTOMER" && (
+                <form onSubmit={submitCustomer} className="space-y-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <input name="firstName" value={customerForm.firstName} onChange={onCustomerChange} placeholder="First Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="lastName" value={customerForm.lastName} onChange={onCustomerChange} placeholder="Last Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="email" name="email" value={customerForm.email} onChange={onCustomerChange} placeholder="Email" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="tel" name="phoneNumber" value={customerForm.phoneNumber} onChange={onCustomerChange} placeholder="Phone Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="password" name="password" value={customerForm.password} onChange={onCustomerChange} placeholder="Password" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="password" name="confirmPassword" value={customerForm.confirmPassword} onChange={onCustomerChange} placeholder="Confirm Password" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="city" value={customerForm.city} onChange={onCustomerChange} placeholder="City" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="district" value={customerForm.district} onChange={onCustomerChange} placeholder="District" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="province" value={customerForm.province} onChange={onCustomerChange} placeholder="Province" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="postalCode" value={customerForm.postalCode} onChange={onCustomerChange} placeholder="Postal Code" className="w-full px-3 py-2 border rounded-md" required />
+                  </div>
+                  <textarea name="address" value={customerForm.address} onChange={onCustomerChange} placeholder="Address" rows={3} className="w-full px-3 py-2 border rounded-md" required />
+                  <button type="submit" disabled={loading} className="w-full px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 disabled:opacity-70">
+                    {loading ? "Creating account..." : "Create Customer Account"}
+                  </button>
+                </form>
+              )}
+
+              {role === "DRIVER" && (
+                <form onSubmit={submitDriver} className="space-y-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <input name="firstName" value={driverForm.firstName} onChange={onDriverChange} placeholder="First Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="lastName" value={driverForm.lastName} onChange={onDriverChange} placeholder="Last Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="email" name="email" value={driverForm.email} onChange={onDriverChange} placeholder="Email" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="tel" name="phoneNumber" value={driverForm.phoneNumber} onChange={onDriverChange} placeholder="Phone Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="password" name="password" value={driverForm.password} onChange={onDriverChange} placeholder="Password" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="password" name="confirmPassword" value={driverForm.confirmPassword} onChange={onDriverChange} placeholder="Confirm Password" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="licenseNumber" value={driverForm.licenseNumber} onChange={onDriverChange} placeholder="License Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="date" name="licenseExpiryDate" value={driverForm.licenseExpiryDate} onChange={onDriverChange} className="w-full px-3 py-2 border rounded-md" required />
+                    <select name="vehicleType" value={driverForm.vehicleType} onChange={onDriverChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Vehicle Type</option>
+                      <option value="bike">Bike</option>
+                      <option value="car">Car</option>
+                      <option value="van">Van</option>
+                      <option value="truck">Truck</option>
+                    </select>
+                    <input name="vehicleModel" value={driverForm.vehicleModel} onChange={onDriverChange} placeholder="Vehicle Model" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="vehicleNumber" value={driverForm.vehicleNumber} onChange={onDriverChange} placeholder="Vehicle Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="vehicleRegistrationNumber" value={driverForm.vehicleRegistrationNumber} onChange={onDriverChange} placeholder="Vehicle Registration Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="vehicleInsuranceNumber" value={driverForm.vehicleInsuranceNumber} onChange={onDriverChange} placeholder="Vehicle Insurance Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="city" value={driverForm.city} onChange={onDriverChange} placeholder="City" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="district" value={driverForm.district} onChange={onDriverChange} placeholder="District" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="province" value={driverForm.province} onChange={onDriverChange} placeholder="Province" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="postalCode" value={driverForm.postalCode} onChange={onDriverChange} placeholder="Postal Code" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="zipCode" value={driverForm.zipCode} onChange={onDriverChange} placeholder="Zip Code" className="w-full px-3 py-2 border rounded-md" required />
+                  </div>
+                  <textarea name="address" value={driverForm.address} onChange={onDriverChange} placeholder="Address" rows={3} className="w-full px-3 py-2 border rounded-md" required />
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Selfie Image *</label>
+                      <input type="file" accept="image/*" onChange={onDriverFileChange("selfieImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Vehicle Number Plate Image *</label>
+                      <input type="file" accept="image/*" onChange={onDriverFileChange("vehicleNumberPlateImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
+                    </div>
+                  </div>
+                  <button type="submit" disabled={loading} className="w-full px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 disabled:opacity-70">
+                    {loading ? "Creating account..." : "Create Driver Account"}
+                  </button>
+                </form>
+              )}
+
+              {role === "LAUNDRY" && (
+                <form onSubmit={submitLaundry} className="space-y-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <input type="email" name="email" value={laundryForm.email} onChange={onLaundryChange} placeholder="Business Login Email" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="email" name="ownerEmail" value={laundryForm.ownerEmail} onChange={onLaundryChange} placeholder="Owner Email" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="password" name="password" value={laundryForm.password} onChange={onLaundryChange} placeholder="Password" className="w-full px-3 py-2 border rounded-md" required />
+                    <input type="password" name="confirmPassword" value={laundryForm.confirmPassword} onChange={onLaundryChange} placeholder="Confirm Password" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="laundryName" value={laundryForm.laundryName} onChange={onLaundryChange} placeholder="Laundry Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="businessRegistrationNumber" value={laundryForm.businessRegistrationNumber} onChange={onLaundryChange} placeholder="Business Registration Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="taxId" value={laundryForm.taxId} onChange={onLaundryChange} placeholder="Tax ID" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="ownerFirstName" value={laundryForm.ownerFirstName} onChange={onLaundryChange} placeholder="Owner First Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="ownerLastName" value={laundryForm.ownerLastName} onChange={onLaundryChange} placeholder="Owner Last Name" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="ownerContactNumber" value={laundryForm.ownerContactNumber} onChange={onLaundryChange} placeholder="Owner Contact Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="contactNumber" value={laundryForm.contactNumber} onChange={onLaundryChange} placeholder="Business Contact Number" className="w-full px-3 py-2 border rounded-md" required />
+                    <input name="alternateContactNumber" value={laundryForm.alternateContactNumber} onChange={onLaundryChange} placeholder="Alternate Contact Number" className="w-full px-3 py-2 border rounded-md" />
+                    <input name="website" value={laundryForm.website} onChange={onLaundryChange} placeholder="Website" className="w-full px-3 py-2 border rounded-md" />
+                    <select name="province" value={laundryForm.province} onChange={onLaundryProvinceChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select Province</option>
+                      {provinceOptions.map((province) => (
+                        <option key={province} value={province}>{province}</option>
+                      ))}
+                    </select>
+                    <select name="district" value={laundryForm.district} onChange={onLaundryDistrictChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select District</option>
+                      {districtOptions.map((district) => (
+                        <option key={district} value={district}>{district}</option>
+                      ))}
+                    </select>
+                    <select name="city" value={laundryForm.city} onChange={onLaundryChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select City</option>
+                      {cityOptions.map((city) => (
+                        <option key={city} value={city}>{city}</option>
+                      ))}
+                    </select>
+                    <input name="postalCode" value={laundryForm.postalCode} onChange={onLaundryChange} placeholder="Postal Code" className="w-full px-3 py-2 border rounded-md" required />
+                  </div>
+                  <textarea name="address" value={laundryForm.address} onChange={onLaundryChange} placeholder="Address" rows={2} className="w-full px-3 py-2 border rounded-md" required />
+                  <textarea name="description" value={laundryForm.description} onChange={onLaundryChange} placeholder="Business Description" rows={3} className="w-full px-3 py-2 border rounded-md" required />
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Weekday Opening Time *</label>
+                      <input type="time" name="weekdayOpeningHours" value={laundryForm.weekdayOpeningHours} onChange={onLaundryChange} className="w-full px-3 py-2 border rounded-md" required />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Weekday Closing Time *</label>
+                      <input type="time" name="weekdayClosingHours" value={laundryForm.weekdayClosingHours} onChange={onLaundryChange} className="w-full px-3 py-2 border rounded-md" required />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Weekend Opening Time *</label>
+                      <input type="time" name="weekendOpeningHours" value={laundryForm.weekendOpeningHours} onChange={onLaundryChange} className="w-full px-3 py-2 border rounded-md" required />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Weekend Closing Time *</label>
+                      <input type="time" name="weekendClosingHours" value={laundryForm.weekendClosingHours} onChange={onLaundryChange} className="w-full px-3 py-2 border rounded-md" required />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Services Provided *</label>
+                    <div className="grid md:grid-cols-2 gap-2">
+                      {LAUNDRY_SERVICE_OPTIONS.map((service) => (
+                        <label key={service} className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={laundryForm.selectedServices.includes(service)}
+                            onChange={() => onLaundryServiceToggle(service)}
+                          />
+                          <span>{service}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <textarea
+                      name="otherServices"
+                      value={laundryForm.otherServices}
+                      onChange={onLaundryChange}
+                      placeholder="Other services (comma separated)"
+                      rows={2}
+                      className="w-full mt-3 px-3 py-2 border rounded-md"
+                    />
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Logo *</label>
+                      <input type="file" accept="image/*" onChange={onLaundryFileChange("logo")} className="w-full px-3 py-2 border rounded-md text-sm" required />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Shop Image *</label>
+                      <input type="file" accept="image/*" onChange={onLaundryFileChange("shopImage")} className="w-full px-3 py-2 border rounded-md text-sm" required />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Additional Image 1</label>
+                      <input type="file" accept="image/*" onChange={onLaundryFileChange("additionalImage1")} className="w-full px-3 py-2 border rounded-md text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Additional Image 2</label>
+                      <input type="file" accept="image/*" onChange={onLaundryFileChange("additionalImage2")} className="w-full px-3 py-2 border rounded-md text-sm" />
+                    </div>
+                  </div>
+                  <button type="submit" disabled={loading} className="w-full px-4 py-2 bg-[#102D1F] text-white rounded-md hover:opacity-90 disabled:opacity-70">
+                    {loading ? "Creating account..." : "Create Laundry Account"}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {status && (
+            <div className={`mt-5 text-sm ${status.success ? "text-green-700" : "text-red-700"}`}>
+              <p className="font-semibold">{status.message}</p>
+            </div>
+          )}
+
+          <p className="mt-6 text-sm text-center">
+            Already have an account? <a href="/login" className="text-[#143F62] hover:underline">Login</a>
+          </p>
+        </div>
+      </main>
+    </>
+  );
 }

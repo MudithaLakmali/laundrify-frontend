@@ -1,10 +1,10 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { AuthContext } from "@/contexts/AuthContext";
+import { useEffect, useState } from "react";
 import Navbar from "../../components/navbar";
 import { User, Truck, CreditCard, MapPin, Phone, Mail, Calendar, CheckCircle, Clock } from "lucide-react";
+import { API_BASE } from "@/lib/auth";
+import { useRequireAuth } from "@/lib/hooks";
 
 type DriverDetails = {
 	id: string;
@@ -22,8 +22,6 @@ type DriverDetails = {
 	createdAt: number;
 };
 
-const API_BASE = "http://localhost:8080";
-
 // Helper function to convert file path to URL
 const getImageUrl = (path: string | null): string | null => {
 	if (!path) return null;
@@ -33,22 +31,16 @@ const getImageUrl = (path: string | null): string | null => {
 };
 
 const DriverDashboard = () => {
-	const authContext = useContext(AuthContext);
-	const router = useRouter();
+	const { user, isHydrated, isAuthorized } = useRequireAuth(["DRIVER"]);
 	const [driverDetails, setDriverDetails] = useState<DriverDetails | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		if (!authContext?.user || authContext.user.role !== "DRIVER") {
-			router.replace("/login");
+		if (!isHydrated || !isAuthorized || !user?.userId) {
+			return;
 		}
-	}, [authContext, router]);
-
-	useEffect(() => {
 		const fetchDriverDetails = async () => {
-			if (!authContext?.user?.userId) return;
-
 			try {
 				const token = localStorage.getItem("laundrifyToken");
 				
@@ -56,59 +48,34 @@ const DriverDashboard = () => {
 					throw new Error("Authentication token not found. Please login again.");
 				}
 
-				const url = `http://localhost:8080/api/drivers/${authContext.user.userId}`;
+				const url = `${API_BASE}/api/driver/${user.userId}`;
 				const requestHeaders = {
 					"Authorization": `Bearer ${token}`,
 					"Content-Type": "application/json",
 				};
-
-				console.log("========== DRIVER DETAILS REQUEST ==========");
-				console.log("URL:", url);
-				console.log("Method: GET");
-				console.log("Headers:", requestHeaders);
-				console.log("User ID:", authContext.user.userId);
-				console.log("Token (first 20 chars):", token.substring(0, 20) + "...");
-				console.log("=========================================");
 
 				const response = await fetch(url, {
 					method: "GET",
 					headers: requestHeaders,
 				});
 
-				console.log("========== DRIVER DETAILS RESPONSE ==========");
-				console.log("Status:", response.status, response.statusText);
-				console.log("OK:", response.ok);
-				console.log("Headers:", Object.fromEntries(response.headers.entries()));
-				console.log("==========================================");
-
 				if (response.status === 403) {
-					const errorText = await response.text();
-					console.log("403 Error Response Body:", errorText);
 					throw new Error("Access forbidden. Please check your permissions or login again.");
 				}
 
 				if (response.status === 401) {
-					const errorText = await response.text();
-					console.log("401 Error Response Body:", errorText);
 					throw new Error("Unauthorized. Your session may have expired. Please login again.");
 				}
 
 				if (!response.ok) {
 					const errorText = await response.text();
-					console.log("Error Response Body:", errorText);
 					throw new Error(`Failed to fetch driver details: ${errorText || response.statusText}`);
 				}
 
 				const data = await response.json();
-				console.log("========== DRIVER DETAILS DATA ==========");
-				console.log("Response Data:", data);
-				console.log("======================================");
 				
 				setDriverDetails(data);
 			} catch (err) {
-				console.error("========== ERROR ==========");
-				console.error("Error fetching driver details:", err);
-				console.error("===========================");
 				setError(err instanceof Error ? err.message : "Failed to load driver details");
 			} finally {
 				setLoading(false);
@@ -116,9 +83,9 @@ const DriverDashboard = () => {
 		};
 
 		fetchDriverDetails();
-	}, [authContext?.user?.userId]);
+	}, [isHydrated, isAuthorized, user?.userId]);
 
-	if (!authContext?.user) {
+	if (!isHydrated || !isAuthorized || !user) {
 		return (
 			<>
 				<Navbar />
@@ -169,7 +136,7 @@ const DriverDashboard = () => {
 								<h1 className="text-4xl font-bold text-[#0F2D20] mb-2 font-[Changa_One]">Driver Dashboard</h1>
 								<p className="text-[#0F2D20]/70 text-lg flex items-center gap-2">
 									<User className="w-5 h-5" />
-									Welcome back, {authContext.user.name}!
+									Welcome back, {user.name}!
 								</p>
 							</div>
 							{driverDetails && (
@@ -206,14 +173,14 @@ const DriverDashboard = () => {
 											<User className="w-4 h-4" />
 											Full Name
 										</label>
-										<p className="text-lg text-[#0F2D20] font-semibold">{authContext.user.name}</p>
+										<p className="text-lg text-[#0F2D20] font-semibold">{user.name}</p>
 									</div>
 									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
 										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">
 											<Mail className="w-4 h-4" />
 											Email
 										</label>
-										<p className="text-lg text-[#0F2D20] font-semibold">{authContext.user.email}</p>
+										<p className="text-lg text-[#0F2D20] font-semibold">{user.email}</p>
 									</div>
 									<div className="bg-white/50 rounded-lg p-4 border-l-4 border-[#0F2D20]">
 										<label className="text-sm font-semibold text-[#0F2D20]/60 flex items-center gap-2 mb-2">

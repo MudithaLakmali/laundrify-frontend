@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import api, { getErrorMessage } from "@/lib/api";
-import { User, DriverProfile, LaundryProfile, PaginatedResponse } from "@/lib/types";
+import { User, DriverProfile, LaundryProfile } from "@/lib/types";
 import { toast } from "react-toastify";
 
 export function useProfileApi() {
@@ -32,7 +32,7 @@ export function useProfileApi() {
     setError(null);
 
     try {
-      const response = await api.get<DriverProfile>(`/api/drivers/${userId}`);
+      const response = await api.get<DriverProfile>(`/api/driver/${userId}`);
       return response.data;
     } catch (err) {
       const errorMessage = getErrorMessage(err);
@@ -49,9 +49,7 @@ export function useProfileApi() {
     setError(null);
 
     try {
-      const response = await api.get<DriverProfile>(
-        `/api/drivers/${driverId}`
-      );
+      const response = await api.get<DriverProfile>(`/api/driver/id/${driverId}`);
       return response.data;
     } catch (err) {
       const errorMessage = getErrorMessage(err);
@@ -114,9 +112,7 @@ export function useProfileApi() {
     setError(null);
 
     try {
-      const response = await api.get<LaundryProfile>(
-        `/api/laundries/${laundryId}`
-      );
+      const response = await api.get<LaundryProfile>(`/api/ratings/laundries/${laundryId}`);
       return response.data;
     } catch (err) {
       const errorMessage = getErrorMessage(err);
@@ -157,11 +153,15 @@ export function useProfileApi() {
     setError(null);
 
     try {
-      const response = await api.get<PaginatedResponse<LaundryProfile> | LaundryProfile[]>("/api/laundries");
-      if (Array.isArray(response.data)) {
-        return response.data;
+      const response = await api.get<{ laundries: LaundryProfile[] }>("/api/ratings/laundries/nearby", {
+        params: {
+          city: "Colombo",
+        },
+      });
+      if (Array.isArray(response.data?.laundries)) {
+        return response.data.laundries;
       }
-      return response.data.content || [];
+      return [];
     } catch (err) {
       const errorMessage = getErrorMessage(err);
       setError(errorMessage);
@@ -176,11 +176,11 @@ export function useProfileApi() {
     setError(null);
 
     try {
-      const response = await api.get<LaundryProfile[]>(
-        `/api/laundries`,
-        { params: { service: query, city: query, district: query, province: query } }
+      const response = await api.get<{ laundries: LaundryProfile[] }>(
+        `/api/ratings/laundries/nearby`,
+        { params: { city: query, district: query, province: query } }
       );
-      return Array.isArray(response.data) ? response.data : [];
+      return Array.isArray(response.data?.laundries) ? response.data.laundries : [];
     } catch (err) {
       const errorMessage = getErrorMessage(err);
       setError(errorMessage);

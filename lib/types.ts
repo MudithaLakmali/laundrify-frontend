@@ -143,6 +143,7 @@ export interface OrderItem {
 }
 
 export interface CreateOrderRequest {
+  userId: string;
   laundryId: string;
   items: OrderItem[];
   pickupAddress: string;

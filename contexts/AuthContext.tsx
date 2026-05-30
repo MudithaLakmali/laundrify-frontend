@@ -1,20 +1,19 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { clearTokens } from "@/lib/auth";
+import { clearSession, getStoredSession, storeSession } from "@/lib/auth";
+import { User, UserRole } from "@/lib/types";
 
-type User = {
-	userId: string;
-	email: string;
-	name: string;
-	role: string;
-};
+type LoginUser = Pick<User, "userId" | "email" | "name" | "role">;
 
 type AuthContextType = {
 	user: User | null;
-	login: (userData: User, token: string) => void;
+	token: string | null;
+	login: (userData: LoginUser, token: string, refreshToken?: string | null) => void;
 	logout: () => void;
 	isAuthenticated: boolean;
+	isHydrated: boolean;
+	hasRole: (roles: UserRole[]) => boolean;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,41 +22,42 @@ export { AuthContext }; // Export the context itself
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const [user, setUser] = useState<User | null>(null);
-	const [mounted, setMounted] = useState(false);
+	const [token, setToken] = useState<string | null>(null);
+	const [isHydrated, setIsHydrated] = useState(false);
 
 	useEffect(() => {
-		setMounted(true);
-		if (typeof window !== "undefined") {
-			const storedUser = localStorage.getItem("laundrifyUser");
-			if (storedUser) {
-				try {
-					setUser(JSON.parse(storedUser));
-				} catch (error) {
-					console.error("Failed to parse user data:", error);
-					localStorage.removeItem("laundrifyUser");
-				}
-			}
-		}
+		const session = getStoredSession();
+		setUser(session.user);
+		setToken(session.token);
+		setIsHydrated(true);
 	}, []);
 
-	const login = (userData: User, token: string) => {
+	const login = (userData: LoginUser, authToken: string, refreshToken?: string | null) => {
 		setUser(userData);
-		if (typeof window !== "undefined") {
-			localStorage.setItem("laundrifyUser", JSON.stringify(userData));
-			localStorage.setItem("laundrifyToken", token);
-		}
+		setToken(authToken);
+		storeSession(userData, authToken, refreshToken);
 	};
 
 	const logout = () => {
 		setUser(null);
-		if (typeof window !== "undefined") {
-			localStorage.removeItem("laundrifyUser");
-		}
-		clearTokens();
+		setToken(null);
+		clearSession();
 	};
 
+	const hasRole = (roles: UserRole[]) => !!user && roles.includes(user.role);
+
 	return (
-		<AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user }}>
+		<AuthContext.Provider
+			value={{
+				user,
+				token,
+				login,
+				logout,
+				isAuthenticated: !!user && !!token,
+				isHydrated,
+				hasRole,
+			}}
+		>
 			{children}
 		</AuthContext.Provider>
 	);
