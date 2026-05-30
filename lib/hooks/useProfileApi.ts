@@ -148,14 +148,16 @@ export function useProfileApi() {
     }
   };
 
-  const getAllLaundries = async (): Promise<LaundryProfile[]> => {
+  const getAllLaundries = async (locationParams?: { city?: string; district?: string; province?: string }): Promise<LaundryProfile[]> => {
     setLoading(true);
     setError(null);
 
     try {
       const response = await api.get<{ laundries: LaundryProfile[] }>("/api/ratings/laundries/nearby", {
         params: {
-          city: "Colombo",
+          city: locationParams?.city || "Colombo",
+          district: locationParams?.district,
+          province: locationParams?.province,
         },
       });
       if (Array.isArray(response.data?.laundries)) {
@@ -171,14 +173,18 @@ export function useProfileApi() {
     }
   };
 
-  const searchLaundries = async (query: string): Promise<LaundryProfile[]> => {
+  const searchLaundries = async (query?: string, location?: string): Promise<LaundryProfile[]> => {
     setLoading(true);
     setError(null);
 
     try {
+      const params: Record<string, string> = {};
+      if (query) params.query = query;
+      if (location) params.location = location;
+
       const response = await api.get<{ laundries: LaundryProfile[] }>(
-        `/api/ratings/laundries/nearby`,
-        { params: { city: query, district: query, province: query } }
+        `/api/ratings/laundries/search`,
+        { params }
       );
       return Array.isArray(response.data?.laundries) ? response.data.laundries : [];
     } catch (err) {

@@ -233,10 +233,20 @@ export default function Signup() {
   }, [role]);
 
   const onCustomerChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
     setCustomerForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const onCustomerProvinceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const province = e.target.value;
+    setCustomerForm((prev) => ({ ...prev, province, district: "", city: "" }));
+  };
+
+  const onCustomerDistrictChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const district = e.target.value;
+    setCustomerForm((prev) => ({ ...prev, district, city: "" }));
   };
 
   const onDriverChange = (
@@ -244,6 +254,16 @@ export default function Signup() {
   ) => {
     const { name, value } = e.target;
     setDriverForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const onDriverProvinceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const province = e.target.value;
+    setDriverForm((prev) => ({ ...prev, province, district: "", city: "" }));
+  };
+
+  const onDriverDistrictChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const district = e.target.value;
+    setDriverForm((prev) => ({ ...prev, district, city: "" }));
   };
 
   const onLaundryChange = (
@@ -601,8 +621,18 @@ export default function Signup() {
   );
 
   const provinceOptions = Object.keys(DISTRICTS_BY_PROVINCE);
-  const districtOptions = laundryForm.province ? DISTRICTS_BY_PROVINCE[laundryForm.province] || [] : [];
-  const cityOptions = laundryForm.district ? CITIES_BY_DISTRICT[laundryForm.district] || [] : [];
+
+  // Laundry location options
+  const laundryDistrictOptions = laundryForm.province ? DISTRICTS_BY_PROVINCE[laundryForm.province] || [] : [];
+  const laundryCityOptions = laundryForm.district ? CITIES_BY_DISTRICT[laundryForm.district] || [] : [];
+
+  // Customer location options
+  const customerDistrictOptions = customerForm.province ? DISTRICTS_BY_PROVINCE[customerForm.province] || [] : [];
+  const customerCityOptions = customerForm.district ? CITIES_BY_DISTRICT[customerForm.district] || [] : [];
+
+  // Driver location options
+  const driverDistrictOptions = driverForm.province ? DISTRICTS_BY_PROVINCE[driverForm.province] || [] : [];
+  const driverCityOptions = driverForm.district ? CITIES_BY_DISTRICT[driverForm.district] || [] : [];
 
   return (
     <>
@@ -640,9 +670,18 @@ export default function Signup() {
                     <input type="tel" name="phoneNumber" value={customerForm.phoneNumber} onChange={onCustomerChange} placeholder="Phone Number" className="w-full px-3 py-2 border rounded-md" required />
                     <input type="password" name="password" value={customerForm.password} onChange={onCustomerChange} placeholder="Password" className="w-full px-3 py-2 border rounded-md" required />
                     <input type="password" name="confirmPassword" value={customerForm.confirmPassword} onChange={onCustomerChange} placeholder="Confirm Password" className="w-full px-3 py-2 border rounded-md" required />
-                    <input name="city" value={customerForm.city} onChange={onCustomerChange} placeholder="City" className="w-full px-3 py-2 border rounded-md" required />
-                    <input name="district" value={customerForm.district} onChange={onCustomerChange} placeholder="District" className="w-full px-3 py-2 border rounded-md" required />
-                    <input name="province" value={customerForm.province} onChange={onCustomerChange} placeholder="Province" className="w-full px-3 py-2 border rounded-md" required />
+                    <select name="province" value={customerForm.province} onChange={onCustomerProvinceChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select Province</option>
+                      {provinceOptions.map((p) => (<option key={p} value={p}>{p}</option>))}
+                    </select>
+                    <select name="district" value={customerForm.district} onChange={onCustomerDistrictChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select District</option>
+                      {customerDistrictOptions.map((d) => (<option key={d} value={d}>{d}</option>))}
+                    </select>
+                    <select name="city" value={customerForm.city} onChange={onCustomerChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select City</option>
+                      {customerCityOptions.map((c) => (<option key={c} value={c}>{c}</option>))}
+                    </select>
                     <input name="postalCode" value={customerForm.postalCode} onChange={onCustomerChange} placeholder="Postal Code" className="w-full px-3 py-2 border rounded-md" required />
                   </div>
                   <textarea name="address" value={customerForm.address} onChange={onCustomerChange} placeholder="Address" rows={3} className="w-full px-3 py-2 border rounded-md" required />
@@ -674,9 +713,18 @@ export default function Signup() {
                     <input name="vehicleNumber" value={driverForm.vehicleNumber} onChange={onDriverChange} placeholder="Vehicle Number" className="w-full px-3 py-2 border rounded-md" required />
                     <input name="vehicleRegistrationNumber" value={driverForm.vehicleRegistrationNumber} onChange={onDriverChange} placeholder="Vehicle Registration Number" className="w-full px-3 py-2 border rounded-md" required />
                     <input name="vehicleInsuranceNumber" value={driverForm.vehicleInsuranceNumber} onChange={onDriverChange} placeholder="Vehicle Insurance Number" className="w-full px-3 py-2 border rounded-md" required />
-                    <input name="city" value={driverForm.city} onChange={onDriverChange} placeholder="City" className="w-full px-3 py-2 border rounded-md" required />
-                    <input name="district" value={driverForm.district} onChange={onDriverChange} placeholder="District" className="w-full px-3 py-2 border rounded-md" required />
-                    <input name="province" value={driverForm.province} onChange={onDriverChange} placeholder="Province" className="w-full px-3 py-2 border rounded-md" required />
+                    <select name="province" value={driverForm.province} onChange={onDriverProvinceChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select Province</option>
+                      {provinceOptions.map((p) => (<option key={p} value={p}>{p}</option>))}
+                    </select>
+                    <select name="district" value={driverForm.district} onChange={onDriverDistrictChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select District</option>
+                      {driverDistrictOptions.map((d) => (<option key={d} value={d}>{d}</option>))}
+                    </select>
+                    <select name="city" value={driverForm.city} onChange={onDriverChange} className="w-full px-3 py-2 border rounded-md" required>
+                      <option value="">Select City</option>
+                      {driverCityOptions.map((c) => (<option key={c} value={c}>{c}</option>))}
+                    </select>
                     <input name="postalCode" value={driverForm.postalCode} onChange={onDriverChange} placeholder="Postal Code" className="w-full px-3 py-2 border rounded-md" required />
                     <input name="zipCode" value={driverForm.zipCode} onChange={onDriverChange} placeholder="Zip Code" className="w-full px-3 py-2 border rounded-md" required />
                   </div>
@@ -721,13 +769,13 @@ export default function Signup() {
                     </select>
                     <select name="district" value={laundryForm.district} onChange={onLaundryDistrictChange} className="w-full px-3 py-2 border rounded-md" required>
                       <option value="">Select District</option>
-                      {districtOptions.map((district) => (
+                      {laundryDistrictOptions.map((district) => (
                         <option key={district} value={district}>{district}</option>
                       ))}
                     </select>
                     <select name="city" value={laundryForm.city} onChange={onLaundryChange} className="w-full px-3 py-2 border rounded-md" required>
                       <option value="">Select City</option>
-                      {cityOptions.map((city) => (
+                      {laundryCityOptions.map((city) => (
                         <option key={city} value={city}>{city}</option>
                       ))}
                     </select>

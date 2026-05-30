@@ -10,6 +10,11 @@ export interface User {
   lastName?: string;
   role: UserRole;
   enabled?: boolean;
+  address?: string;
+  city?: string;
+  district?: string;
+  postalCode?: string;
+  province?: string;
 }
 
 export interface AuthResponse {
@@ -110,27 +115,77 @@ export interface LaundryProfile {
   phoneNumber?: string;
   description?: string;
   servicesOffered?: string;
+  openingHours?: string;
+  closingHours?: string;
   rating?: number;
   averageRating?: number;
   totalRatings?: number;
   logo?: string;
+  logoPath?: string;
   shopImage?: string;
+  shopImagePath?: string;
+  additionalImagePaths?: string[];
 }
 
 // Order Types
+export type OrderStatus =
+  | "PENDING"
+  | "ACCEPTED"
+  | "REJECTED"
+  | "DRIVER_ASSIGNED"
+  | "PICKED_UP"
+  | "DELIVERED"
+  | "REVIEWED"
+  | "SERVICE_COMPLETED"
+  | "RECEIPT_UPLOADED"
+  | "READY_FOR_DELIVERY"
+  | "DELIVERY_ASSIGNED"
+  | "DELIVERED_TO_CUSTOMER"
+  | "COMPLETED"
+  | "CANCELLED";
+
 export interface Order {
   orderId: string;
   customerId: string;
   laundryId: string;
   driverId?: string;
-  status: "PENDING" | "ACCEPTED" | "IN_PROGRESS" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
+  status: OrderStatus;
   totalPrice?: number;
   estimatedCost?: number;
   items: OrderItem[];
   createdAt?: string;
   estimatedDelivery?: string;
   notes?: string;
-  paymentStatus?: "PENDING" | "COMPLETED" | "FAILED";
+  paymentStatus?: "PENDING" | "COMPLETED" | "FAILED" | "PAID" | "PARTIAL" | "RECEIPT_UPLOADED";
+
+  // Pickup location
+  pickupAddress?: string;
+  pickupCity?: string;
+  pickupDistrict?: string;
+
+  // Denormalized info
+  customerName?: string;
+  customerPhone?: string;
+  laundryName?: string;
+  laundryAddress?: string;
+  driverName?: string;
+
+  // Review fields (set by laundry)
+  weight?: number;
+  laundryPrice?: number;
+  deliveryFee?: number;
+  reviewNotes?: string;
+
+  // Extended payment & return delivery lifecycle fields
+  bankReceiptName?: string;
+  paymentNotes?: string;
+
+  // Customer review & rating fields
+  laundryRating?: number;
+  laundryReview?: string;
+  reviewImagePath?: string;
+
+  serviceType?: string;
 }
 
 export interface OrderItem {
@@ -147,8 +202,18 @@ export interface CreateOrderRequest {
   laundryId: string;
   items: OrderItem[];
   pickupAddress: string;
+  pickupCity?: string;
+  pickupDistrict?: string;
   pickupDate: string;
+  serviceType?: string;
   paymentMethod: "CASH" | "ONLINE";
+}
+
+export interface OrderReviewRequest {
+  weight: number;
+  laundryPrice: number;
+  deliveryFee: number;
+  reviewNotes?: string;
 }
 
 // Payment Types
@@ -173,12 +238,15 @@ export interface DriverProfile {
   id?: string;
   driverId?: string;
   userId?: string;
+  firstName?: string;
+  lastName?: string;
   licenseNumber: string;
   vehicleType: string;
   vehicleModel?: string;
   vehiclePlate?: string;
   vehicleNumber?: string;
   phoneNumber?: string;
+  address?: string;
   city?: string;
   district?: string;
   province?: string;
@@ -186,6 +254,9 @@ export interface DriverProfile {
   averageRating?: number;
   totalDeliveries?: number;
   status?: "AVAILABLE" | "BUSY" | "OFFLINE";
+  licenseImagePath?: string;
+  vehicleImagePath?: string;
+  profileImagePath?: string;
 }
 
 // API Error Response
