@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Order, DriverProfile } from "@/lib/types";
-import { X, Package, MapPin, Truck, Scale, CheckCircle2, Clock, CircleDot, Star, Copy, Check, Info, Phone } from "lucide-react";
+import { X, Package, MapPin, Truck, Scale, CheckCircle2, Clock, CircleDot, Star, Copy, Check, Info, Phone, Upload, ImageIcon } from "lucide-react";
 import { useOrderApi, useProfileApi } from "@/lib/hooks";
 import { toast } from "react-toastify";
 
@@ -38,17 +38,28 @@ export default function OrderDetailsModal({
   onClose: () => void;
   onAction?: () => void;
 }) {
-  const { uploadReceipt, rateLaundry } = useOrderApi();
+  const { uploadReceipt, rateLaundry, rateDriver } = useOrderApi();
   const { getDriverProfileById } = useProfileApi();
 
+  // Receipt upload state
   const [receiptRef, setReceiptRef] = useState("");
   const [receiptNotes, setReceiptNotes] = useState("");
+  const [receiptImage, setReceiptImage] = useState<File | null>(null);
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null);
+
+  // Laundry rating state
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [reviewImage, setReviewImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Driver rating state
+  const [driverRatingVal, setDriverRatingVal] = useState(5);
+  const [driverReviewText, setDriverReviewText] = useState("");
+  const [driverRated, setDriverRated] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const [driver, setDriver] = useState<DriverProfile | null>(null);
 
@@ -69,6 +80,15 @@ export default function OrderDetailsModal({
     };
     fetchDriver();
   }, [order?.driverId]);
+
+  // Reset driver rated state when order changes
+  useEffect(() => {
+    if (order?.driverRating && order.driverRating > 0) {
+      setDriverRated(true);
+    } else {
+      setDriverRated(false);
+    }
+  }, [order?.orderId, order?.driverRating]);
 
   const getMediaUrl = (path?: string) => {
     if (!path) return null;
@@ -94,8 +114,8 @@ export default function OrderDetailsModal({
     if (!receiptRef.trim()) return;
     setSubmitting(true);
     try {
-      await uploadReceipt(order.orderId, receiptRef, receiptNotes);
-      toast.success("Mock bank receipt submitted for verification!");
+      await uploadReceipt(order.orderId, receiptRef, receiptNotes, receiptImage || undefined);
+      toast.success("Payment receipt submitted for verification!");
       if (onAction) onAction();
       onClose();
     } catch (err) {
@@ -114,6 +134,22 @@ export default function OrderDetailsModal({
       toast.success("Thank you for your rating & review!");
       if (onAction) onAction();
       onClose();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRateDriverSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!driverReviewText.trim()) return;
+    setSubmitting(true);
+    try {
+      await rateDriver(order.orderId, driverRatingVal, driverReviewText);
+      toast.success("Thank you for rating the driver!");
+      setDriverRated(true);
+      if (onAction) onAction();
     } catch (err) {
       console.error(err);
     } finally {
@@ -339,13 +375,13 @@ export default function OrderDetailsModal({
               </div>
               {order.reviewNotes && (
                 <div className="bg-white/60 p-2.5 rounded-lg border border-emerald-100 text-[10px] text-gray-500 italic mt-2">
-                  <strong>Merchant Note:</strong> "{order.reviewNotes}"
+                  <strong>Merchant Note:</strong> &quot;{order.reviewNotes}&quot;
                 </div>
               )}
             </div>
           )}
 
-          {/* Bank Receipt Upload Form */}
+          {/* ===== BANK RECEIPT UPLOAD FORM (with image upload) ===== */}
           {order.status === "SERVICE_COMPLETED" && (
             <form onSubmit={handleUploadReceiptSubmit} className="border border-amber-200 bg-amber-50/20 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-1.5">
@@ -404,17 +440,174 @@ export default function OrderDetailsModal({
                 />
               </div>
 
+              {/* Receipt Image Upload */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-wider font-extrabold text-gray-500 mb-1.5">
+                  Upload Payment Receipt Image (Recommended)
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setReceiptImage(file);
+                      if (file) {
+                        setReceiptPreviewUrl(URL.createObjectURL(file));
+                      } else {
+                        setReceiptPreviewUrl(null);
+                      }
+                    }}
+                    className="hidden"
+                    id="receipt-image-upload"
+                  />
+                  <label
+                    htmlFor="receipt-image-upload"
+                    className="px-4 py-2.5 bg-white border-2 border-dashed border-amber-300 rounded-xl text-xs font-bold text-amber-700 hover:border-amber-500 hover:bg-amber-50 transition-all cursor-pointer shadow-sm hover:scale-[1.01] flex items-center gap-2"
+                  >
+                    <Upload className="w-4 h-4" />
+                    {receiptImage ? "Change Receipt" : "Upload Receipt Image"}
+                  </label>
+                  {receiptImage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReceiptImage(null);
+                        setReceiptPreviewUrl(null);
+                      }}
+                      className="px-3 py-2 bg-red-50 text-red-500 rounded-xl text-[10px] font-extrabold border border-red-100 hover:bg-red-100 transition cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {receiptPreviewUrl && (
+                  <div className="mt-3 relative w-32 h-24 rounded-xl overflow-hidden border-2 border-amber-200 shadow-sm">
+                    <img src={receiptPreviewUrl} alt="Receipt Preview" className="w-full h-full object-cover" />
+                    <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[8px] font-bold text-center py-0.5">
+                      Receipt Preview
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 bg-gradient-to-r from-[#104a5f] to-[#1a6b8a] text-white font-bold rounded-xl text-xs transition duration-200 hover:shadow-lg disabled:opacity-50 cursor-pointer flex items-center justify-center"
+                className="w-full py-2.5 bg-gradient-to-r from-[#104a5f] to-[#1a6b8a] text-white font-bold rounded-xl text-xs transition duration-200 hover:shadow-lg disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
-                {submitting ? "Uploading..." : "Submit Receipt Reference"}
+                {submitting ? "Uploading..." : (
+                  <>
+                    <Upload className="w-3.5 h-3.5" />
+                    Submit Receipt & Payment Proof
+                  </>
+                )}
               </button>
             </form>
           )}
 
-          {/* Customer Rating & Review Form */}
+          {/* ===== DRIVER RATING FORM (status = DELIVERED_TO_CUSTOMER) ===== */}
+          {order.status === "DELIVERED_TO_CUSTOMER" && order.driverId && !driverRated && (
+            <form onSubmit={handleRateDriverSubmit} className="border border-indigo-200 bg-indigo-50/20 rounded-xl p-5 space-y-4">
+              <div className="flex items-center gap-1.5">
+                <Truck className="w-4 h-4 text-indigo-600" />
+                <h4 className="text-xs font-extrabold text-indigo-950 uppercase tracking-wider">
+                  Rate Your Delivery Driver
+                </h4>
+              </div>
+
+              {/* Mini driver card for context */}
+              {driver && (
+                <div className="flex items-center gap-3 bg-white/60 border border-indigo-100 rounded-xl p-3">
+                  {driver.profileImagePath ? (
+                    <img
+                      src={getMediaUrl(driver.profileImagePath) || ""}
+                      alt={driver.firstName || "Driver"}
+                      className="w-10 h-10 rounded-full object-cover border border-indigo-100 shadow-sm"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold text-sm">
+                      {driver.firstName ? driver.firstName.charAt(0).toUpperCase() : "D"}
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs font-extrabold text-gray-800">{driver.firstName} {driver.lastName}</p>
+                    <p className="text-[10px] text-gray-400 font-semibold">
+                      {driver.vehicleType}{driver.vehicleModel ? ` • ${driver.vehicleModel}` : ""}{driver.vehiclePlate ? ` • ${driver.vehiclePlate}` : ""}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-xs text-gray-600 font-medium">
+                How was your delivery experience with {order.driverName || "the driver"}? Your feedback helps improve service quality.
+              </p>
+
+              <div>
+                <label className="block text-[10px] uppercase tracking-wider font-extrabold text-gray-500 mb-1.5">Select stars *</label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setDriverRatingVal(star)}
+                      className={`text-3xl transition duration-150 cursor-pointer hover:scale-110 ${star <= driverRatingVal ? "text-indigo-400 scale-105" : "text-gray-200 hover:text-gray-300"}`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] uppercase tracking-wider font-extrabold text-gray-500 mb-1">Write your review *</label>
+                <textarea
+                  required
+                  placeholder="Was the driver punctual? How was the handling of your items?"
+                  value={driverReviewText}
+                  onChange={(e) => setDriverReviewText(e.target.value)}
+                  rows={2}
+                  className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 outline-none transition resize-none font-semibold text-gray-800"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold rounded-xl text-xs transition duration-200 hover:shadow-lg disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              >
+                {submitting ? "Submitting..." : (
+                  <>
+                    <Truck className="w-3.5 h-3.5" />
+                    Submit Driver Rating
+                  </>
+                )}
+              </button>
+            </form>
+          )}
+
+          {/* Driver rated confirmation */}
+          {order.status === "DELIVERED_TO_CUSTOMER" && driverRated && (
+            <div className="border border-indigo-200 bg-indigo-50/20 rounded-xl p-4 space-y-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+                <h4 className="font-extrabold text-indigo-800 uppercase tracking-wider text-[10px]">Driver Rated ✓</h4>
+              </div>
+              <div className="flex gap-0.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <span key={star} className={`text-lg leading-none ${star <= (order.driverRating || driverRatingVal) ? "text-indigo-400" : "text-gray-200"}`}>★</span>
+                ))}
+              </div>
+              {(order.driverReview || driverReviewText) && (
+                <p className="text-gray-650 italic font-semibold bg-white/40 p-2 rounded border border-indigo-100/50">
+                  &quot;{order.driverReview || driverReviewText}&quot;
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* ===== CUSTOMER LAUNDRY RATING & REVIEW FORM ===== */}
           {order.status === "DELIVERED_TO_CUSTOMER" && (
             <form onSubmit={handleRateLaundrySubmit} className="border border-emerald-200 bg-emerald-50/20 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-1.5">
@@ -510,25 +703,41 @@ export default function OrderDetailsModal({
             </form>
           )}
 
-          {/* Receipt details for reference */}
+          {/* ===== RECEIPT DETAILS DISPLAY ===== */}
           {order.bankReceiptName && (
-            <div className="border border-amber-200 bg-amber-50/20 rounded-xl p-4 space-y-1 text-xs">
-              <h4 className="font-extrabold text-amber-800 uppercase tracking-wider text-[10px]">Mock Payment Details</h4>
+            <div className="border border-amber-200 bg-amber-50/20 rounded-xl p-4 space-y-2 text-xs">
+              <h4 className="font-extrabold text-amber-800 uppercase tracking-wider text-[10px]">Payment Details</h4>
               <p className="text-gray-700 font-semibold mt-1">
                 <span className="text-gray-400">Reference No:</span> {order.bankReceiptName}
               </p>
               {order.paymentNotes && (
                 <p className="text-gray-500 italic mt-1 font-medium bg-white/40 p-2 rounded border border-amber-100/50">
-                  "Note: {order.paymentNotes}"
+                  &quot;Note: {order.paymentNotes}&quot;
                 </p>
+              )}
+              {/* Show receipt image thumbnail */}
+              {order.receiptImagePath && (
+                <div className="mt-2">
+                  <p className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                    <ImageIcon className="w-3 h-3" /> Receipt Image
+                  </p>
+                  <a href={getMediaUrl(order.receiptImagePath) || "#"} target="_blank" rel="noopener noreferrer" className="inline-block">
+                    <img
+                      src={getMediaUrl(order.receiptImagePath) || ""}
+                      alt="Payment Receipt"
+                      className="w-40 h-28 rounded-xl object-cover border-2 border-amber-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    />
+                  </a>
+                </div>
               )}
             </div>
           )}
 
-          {/* Rating details for reference */}
+          {/* ===== LAUNDRY RATING DISPLAY ===== */}
           {order.laundryRating ? (
             <div className="border border-emerald-200 bg-emerald-50/20 rounded-xl p-4 space-y-2 text-xs">
-              <h4 className="font-extrabold text-emerald-800 uppercase tracking-wider text-[10px]">Your Rating & Review</h4>
+              <h4 className="font-extrabold text-emerald-800 uppercase tracking-wider text-[10px]">Your Laundry Rating & Review</h4>
               <div className="flex gap-0.5">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <span key={star} className={`text-lg leading-none ${star <= (order.laundryRating || 0) ? "text-amber-400" : "text-gray-200"}`}>★</span>
@@ -536,7 +745,27 @@ export default function OrderDetailsModal({
               </div>
               {order.laundryReview && (
                 <p className="text-gray-650 italic font-semibold bg-white/40 p-2 rounded border border-emerald-100/50">
-                  "{order.laundryReview}"
+                  &quot;{order.laundryReview}&quot;
+                </p>
+              )}
+            </div>
+          ) : null}
+
+          {/* ===== DRIVER RATING DISPLAY (for completed orders) ===== */}
+          {order.driverRating && order.driverRating > 0 && order.status === "COMPLETED" ? (
+            <div className="border border-indigo-200 bg-indigo-50/20 rounded-xl p-4 space-y-2 text-xs">
+              <h4 className="font-extrabold text-indigo-800 uppercase tracking-wider text-[10px]">Your Driver Rating & Review</h4>
+              <div className="flex items-center gap-2">
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <span key={star} className={`text-lg leading-none ${star <= (order.driverRating || 0) ? "text-indigo-400" : "text-gray-200"}`}>★</span>
+                  ))}
+                </div>
+                <span className="text-gray-400 font-semibold">for {order.driverName || "Driver"}</span>
+              </div>
+              {order.driverReview && (
+                <p className="text-gray-650 italic font-semibold bg-white/40 p-2 rounded border border-indigo-100/50">
+                  &quot;{order.driverReview}&quot;
                 </p>
               )}
             </div>

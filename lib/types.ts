@@ -125,6 +125,15 @@ export interface LaundryProfile {
   shopImage?: string;
   shopImagePath?: string;
   additionalImagePaths?: string[];
+  verified?: boolean;
+  banned?: boolean;
+  ownerFirstName?: string;
+  ownerLastName?: string;
+  ownerEmail?: string;
+  businessRegistrationNumber?: string;
+  taxId?: string;
+  website?: string;
+  alternateContactNumber?: string;
 }
 
 // Order Types
@@ -179,11 +188,16 @@ export interface Order {
   // Extended payment & return delivery lifecycle fields
   bankReceiptName?: string;
   paymentNotes?: string;
+  receiptImagePath?: string;
 
   // Customer review & rating fields
   laundryRating?: number;
   laundryReview?: string;
   reviewImagePath?: string;
+
+  // Driver review & rating fields
+  driverRating?: number;
+  driverReview?: string;
 
   serviceType?: string;
 }
@@ -257,6 +271,12 @@ export interface DriverProfile {
   licenseImagePath?: string;
   vehicleImagePath?: string;
   profileImagePath?: string;
+  verified?: boolean;
+  banned?: boolean;
+  licenseExpiryDate?: string;
+  vehicleRegistrationNumber?: string;
+  vehicleInsuranceNumber?: string;
+  email?: string;
 }
 
 // API Error Response
@@ -279,4 +299,47 @@ export interface PaginatedResponse<T> {
   size?: number;
   totalElements?: number;
   totalPages?: number;
+}
+
+// Admin Specific Types
+export interface LaundryRating {
+  id: string;
+  laundryId: string;
+  userId: string;
+  customerName: string;
+  rating: number;
+  review?: string;
+  images?: string[];
+  createdAt: number;
+}
+
+export interface DriverRating {
+  id: string;
+  driverId: string;
+  userId: string;
+  customerName: string;
+  rating: number;
+  review?: string;
+  images?: string[];
+  createdAt: number;
+}
+
+export interface AdminModerationLaundry {
+  laundry: LaundryProfile;
+  averageRating: number;
+  totalRatings: number;
+  reviews: LaundryRating[];
+}
+
+export interface AdminModerationDriver {
+  driver: DriverProfile;
+  averageRating: number;
+  totalRatings: number;
+  reviews: DriverRating[];
+}
+
+export interface AdminRegistrationsResponse {
+  success: boolean;
+  laundries: LaundryProfile[];
+  drivers: DriverProfile[];
 }

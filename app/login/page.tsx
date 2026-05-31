@@ -46,6 +46,11 @@ export default function Login() {
         }
         login(sessionUser, data.token, data.refreshToken);
         router.replace(getDashboardPathByRole(data.role));
+      } else if (!data.success && data.message && data.message.includes("pending administrative approval")) {
+        let role = "PROVIDER";
+        if (data.message.toLowerCase().includes("laundry")) role = "LAUNDRY";
+        if (data.message.toLowerCase().includes("driver")) role = "DRIVER";
+        router.push(`/pending-approval?role=${role}`);
       }
     } catch (error) {
       setStatus({

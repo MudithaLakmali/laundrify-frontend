@@ -319,6 +319,11 @@ export default function Signup() {
     };
 
   const completeAuth = (payload: AuthResponse) => {
+    if (payload.success && (payload.role === "DRIVER" || payload.role === "LAUNDRY")) {
+      router.push(`/pending-approval?role=${payload.role}`);
+      return;
+    }
+
     if (!(payload.success && payload.token && payload.role)) {
       return;
     }

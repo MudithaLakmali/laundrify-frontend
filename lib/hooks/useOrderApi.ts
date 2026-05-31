@@ -30,8 +30,12 @@ type BackendOrder = {
   reviewNotes?: string;
   bankReceiptName?: string;
   paymentNotes?: string;
+  receiptImagePath?: string;
   laundryRating?: number;
   laundryReview?: string;
+  reviewImagePath?: string;
+  driverRating?: number;
+  driverReview?: string;
   pickupTimestamp: number;
   deliveryTimestamp: number;
   createdAt: number;
@@ -69,9 +73,14 @@ const mapBackendOrder = (o: BackendOrder): Order => ({
   // Extended payment & return delivery lifecycle fields
   bankReceiptName: o.bankReceiptName,
   paymentNotes: o.paymentNotes,
+  receiptImagePath: o.receiptImagePath,
   // Customer review & rating fields
   laundryRating: o.laundryRating,
   laundryReview: o.laundryReview,
+  reviewImagePath: o.reviewImagePath,
+  // Driver review & rating fields
+  driverRating: o.driverRating,
+  driverReview: o.driverReview,
 });
 
 export function useOrderApi() {
@@ -412,13 +421,20 @@ export function useOrderApi() {
     }
   };
 
-  const uploadReceipt = async (orderId: string, bankReceiptName: string, paymentNotes: string): Promise<Order> => {
+  const uploadReceipt = async (orderId: string, bankReceiptName: string, paymentNotes: string, receiptImage?: File): Promise<Order> => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await api.put<BackendOrder>(`/api/orders/${orderId}/upload-receipt`, null, {
-        params: { bankReceiptName, paymentNotes },
+      const formData = new FormData();
+      formData.append("bankReceiptName", bankReceiptName);
+      if (paymentNotes) formData.append("paymentNotes", paymentNotes);
+      if (receiptImage) formData.append("receiptImage", receiptImage);
+
+      const response = await api.put<BackendOrder>(`/api/orders/${orderId}/upload-receipt`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       });
       toast.success("Payment receipt uploaded successfully!");
       return mapBackendOrder(response.data);
@@ -497,6 +513,26 @@ export function useOrderApi() {
     }
   };
 
+  const rateDriver = async (orderId: string, driverRating: number, driverReviewText: string): Promise<Order> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await api.put<BackendOrder>(`/api/orders/${orderId}/rate-driver`, null, {
+        params: { driverRating, driverReviewText },
+      });
+      toast.success("Driver rating submitted successfully!");
+      return mapBackendOrder(response.data);
+    } catch (err) {
+      const errorMessage = getErrorMessage(err);
+      setError(errorMessage);
+      toast.error(errorMessage);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
     createOrder,
     getOrder,
@@ -519,6 +555,7 @@ export function useOrderApi() {
     confirmPaymentReceipt,
     deliverToCustomer,
     rateLaundry,
+    rateDriver,
     loading,
     error,
   };
