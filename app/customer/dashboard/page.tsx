@@ -8,7 +8,7 @@ import OrderCard from "./components/OrderCard";
 import LaundryCard from "./components/LaundryCard";
 import OrderDetailsModal from "./components/OrderDetailsModal";
 import { Search, MapPin, Package, Store, Mail, Phone, ShieldCheck, Sparkles, User as UserIcon, Calendar, Building2 } from "lucide-react";
-import { toast } from "react-toastify";
+import {  } from "react-ify";
 
 export default function CustomerDashboard() {
   const { user, isHydrated, isAuthorized } = useRequireAuth(["CUSTOMER"]);
@@ -479,7 +479,7 @@ export default function CustomerDashboard() {
               <div className="pt-4 border-t border-gray-100 flex justify-end">
                 <button
                   type="button"
-                  onClick={() => toast.info("Profile editing is managed during registrations.")}
+                  onClick={() => .info("Profile editing is managed during registrations.")}
                   className="px-6 py-2.5 bg-[#104a5f] hover:bg-[#1a6b8a] text-white text-xs font-bold rounded-xl shadow-sm hover:shadow transition duration-200 cursor-pointer"
                 >
                   Edit Information

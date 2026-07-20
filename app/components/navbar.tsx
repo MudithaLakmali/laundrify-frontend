@@ -21,14 +21,17 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="bg-[#A8D7E3] text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50">
+    <nav className="bg-[#102D1F] text-white py-4 px-6 flex justify-between items-center fixed w-full top-0 z-50">
       <Link href="/" className="text-2xl font-bold font-[Changa_One]">
         Laundrify
       </Link>
       <div className="flex items-center gap-4">
         {isAuthenticated && user ? (
           <>
-            <Link href={getDashboardPathByRole(user.role)} className="text-sm hover:underline">
+            <Link
+              href={getDashboardPathByRole(user.role)}
+              className="text-sm hover:underline"
+            >
               Dashboard
             </Link>
             <div className="flex items-center gap-2 text-sm">

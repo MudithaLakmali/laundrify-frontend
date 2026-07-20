@@ -56,7 +56,7 @@ export default function Home() {
       </main>
 
       {/* HOW IT WORKS SECTION - Minimalistic */}
-      <section className="bg-[#C9E8EE] py-16 px-6">
+      <section className="bg-[#e7eae8] py-16 px-6">
         <div className="max-w-6xl mx-auto text-center">
           <h2 className="text-4xl font-bold text-[#104a5f] mb-16 font-[Changa_One]">
             How It Works
@@ -117,7 +117,7 @@ export default function Home() {
         </div>
       </section>
       {/* WHY CHOOSE US SECTION */}
-      <section className="bg-[#C9E8EE] py-20 px-6">
+      <section className="bg-[#e7eae8] py-20 px-6">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-4xl font-bold text-[#104a5f] mb-12 text-center font-[Changa_One]">
             Why Choose Laundrify?
@@ -182,7 +182,7 @@ export default function Home() {
         </div>
       </section>
       {/* CUSTOMER REVIEWS SECTION */}
-      <section className="bg-[#C9E8EE] py-20 px-6">
+      <section className="bg-[#e7eae8] py-20 px-6">
         <div className="max-w-6xl mx-auto text-center">
           <h2 className="text-4xl font-bold text-[#104a5f] mb-12 font-[Changa_One]">
             What Our Customers Say
